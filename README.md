@@ -44,8 +44,12 @@ This is the first scaffold:
   Inbox. Link-only placeholder saves will be renamed "For later" so "Pinned" means regulars.
 - **Save calendar:** scroll a calendar to a day and see everything saved then, screenshots
   included. Every save already records its date and time.
-- **Quick timers:** one tap to start. Short times (under about 10 minutes) show a visual egg
-  timer, and longer ones a large digital countdown.
+- **Full-screen recipe and cooking mode:** the recipe takes over the screen (system bars hidden,
+  screen kept awake) with a faded orb behind it, ingredients and method filling the space.
+- **Quick timers:** a timer button on each step. Tap to start the step's time, or set your own.
+  Short times (under about 10 minutes) show a visual egg timer, and longer ones a large digital
+  countdown. Several timers can run at once, each labelled with its step, and they keep running
+  with an alarm if you leave the app. Recipes you cook often remember your timer changes.
 - **Interesting:** an "Interesting" category for curious saves, also shown as a section inside
   each category.
 
