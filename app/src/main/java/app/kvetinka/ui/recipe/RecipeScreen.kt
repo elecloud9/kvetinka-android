@@ -221,6 +221,9 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                 }
             }
         }
+        item { SectionTitle("My notes") }
+        item { app.kvetinka.notes.NoteButton(repo, s.id) }
+        item { app.kvetinka.notes.NotesList(repo, s.id) }
         s.sourceUrl?.let { url ->
             item {
                 TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }) {
@@ -307,6 +310,9 @@ private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>) {
         TimerButtons("${s.title} · step ${i + 1}", st.timerSeconds, large = true) { secs ->
             scope.launch { repo.saves.setStepTimer(st.id, secs) }
         }
+        // Notes made here are tied to this step.
+        app.kvetinka.notes.NoteButton(repo, s.id, stepPosition = i, modifier = Modifier.padding(top = 14.dp))
+        Column(Modifier.padding(top = 8.dp)) { app.kvetinka.notes.NotesList(repo, s.id, onlyStep = i) }
         steps.getOrNull(i + 1)?.let { next ->
             Eyebrow("Up next", Modifier.padding(top = 22.dp))
             Text(next.tweakText ?: next.originalText, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)

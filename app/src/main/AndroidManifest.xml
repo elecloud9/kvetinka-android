@@ -7,8 +7,17 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Voice notes while cooking (hold the notes button). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Installs updates downloaded from the releases page (Android asks you once). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Lets Kvetinka find the phone's speech recogniser to transcribe voice notes. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".KvetinkaApplication"
