@@ -32,12 +32,12 @@ class Repository(private val db: KvetinkaDatabase) {
     }
 
     /** Adds to the shopping list, skipping anything already on it (not yet bought). Returns how many were added. */
-    suspend fun addToBuy(names: List<String>, saveId: Long?): Int {
+    suspend fun addToBuy(names: List<String>, saveId: Long?, shop: String? = null): Int {
         var n = 0
         for (raw in names) {
             val name = raw.trim().removePrefix("•").trim()
-            if (name.isEmpty() || db.toBuy().openWithName(name) > 0) continue
-            db.toBuy().insert(ToBuyItem(name = name, forSaveId = saveId)); n++
+            if (name.isEmpty() || db.toBuy().openWithName(name, shop) > 0) continue
+            db.toBuy().insert(ToBuyItem(name = name, forSaveId = saveId, shop = shop)); n++
         }
         return n
     }

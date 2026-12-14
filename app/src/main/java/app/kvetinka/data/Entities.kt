@@ -139,6 +139,8 @@ data class ToBuyItem(
     val forSaveId: Long? = null,
     val bought: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** Which shop's list it's on, e.g. "Tesco". Null means any shop. */
+    val shop: String? = null,
 )
 
 /** One picture in the Photos library, and the save it belongs to. */

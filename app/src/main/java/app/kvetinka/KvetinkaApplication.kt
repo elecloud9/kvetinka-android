@@ -23,6 +23,7 @@ class KvetinkaApplication : Application() {
         app.kvetinka.timers.TimerNotifications.createChannel(this)
         app.kvetinka.reminders.ReminderScheduler.createChannel(this)
         app.kvetinka.timers.TimerBubble.load(this)
+        app.kvetinka.ui.screens.Shops.load(this)
         repository = Repository(KvetinkaDatabase.create(this))
         appScope.launch { repository.seedIfEmpty() }
         // Automatic backup when you leave the app, if one is due.

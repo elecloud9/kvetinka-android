@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Category::class, SavedItem::class, Ingredient::class, Step::class, Note::class, ToBuyItem::class, Reminder::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class KvetinkaDatabase : RoomDatabase() {
@@ -23,7 +23,7 @@ abstract class KvetinkaDatabase : RoomDatabase() {
 
         fun create(context: Context): KvetinkaDatabase =
             Room.databaseBuilder(context, KvetinkaDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
 
         /** v2: "pinned" for recipes cooked regularly. */
@@ -45,6 +45,13 @@ abstract class KvetinkaDatabase : RoomDatabase() {
         }
 
         /** v4: calendar reminders; carbs, fat, sugar and a sugar-free tag. */
+        /** v5: a shop for each shopping list item. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE to_buy ADD COLUMN shop TEXT")
+            }
+        }
+
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

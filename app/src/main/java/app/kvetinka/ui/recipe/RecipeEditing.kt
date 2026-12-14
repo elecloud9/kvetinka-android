@@ -176,8 +176,9 @@ internal fun ChangeLineDialog(repo: Repository, saveId: Long, e: LineEdit, onDon
                 if (e is LineEdit.OfIngredient) {
                     androidx.compose.material3.FilledTonalButton(onClick = {
                         scope.launch {
-                            val n = repo.addToBuy(listOf(text), saveId)
-                            android.widget.Toast.makeText(context, if (n > 0) "🛒 Added to your shopping list" else "Already on your shopping list", android.widget.Toast.LENGTH_SHORT).show()
+                            val shop = app.kvetinka.ui.screens.Shops.current
+                            val n = repo.addToBuy(listOf(text), saveId, shop)
+                            android.widget.Toast.makeText(context, if (n > 0) "🛒 Added to your ${shop ?: "shopping"} list" else "Already on your ${shop ?: "shopping"} list", android.widget.Toast.LENGTH_SHORT).show()
                             onDone()
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("🛒 Add to shopping list") }

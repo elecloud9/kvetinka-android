@@ -21,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,7 +43,13 @@ import kotlinx.coroutines.launch
 fun ToBuyScreen(repo: Repository, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val items by repo.toBuy.all().collectAsStateWithLifecycle(initialValue = emptyList())
+    val all by repo.toBuy.all().collectAsStateWithLifecycle(initialValue = emptyList())
+    androidx.compose.runtime.LaunchedEffect(Unit) { Shops.load(context) }
+    val shop = Shops.current
+    // Any shop shows everything; a shop shows its own list.
+    val items = if (shop == null) all else all.filter { it.shop == shop }
+    var addingShop by remember { mutableStateOf(false) }
+    if (addingShop) AddShopDialog(onDone = { name -> addingShop = false; if (name != null) Shops.add(context, name) })
     var text by rememberSaveable { mutableStateOf("") }
     val dictate = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
@@ -50,13 +57,13 @@ fun ToBuyScreen(repo: Repository, onBack: () -> Unit) {
         r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { said ->
             // "eggs, milk and flour" → three items
             val parts = said.split(Regex(",| and | a ")).map { it.trim() }.filter { it.isNotEmpty() }
-            scope.launch { repo.addToBuy(parts.map { p -> p.replaceFirstChar { it.uppercase() } }, null) }
+            scope.launch { repo.addToBuy(parts.map { p -> p.replaceFirstChar { it.uppercase() } }, null, Shops.current) }
         }
     }
     fun add() {
         val t = text.trim(); if (t.isEmpty()) return
         text = ""
-        scope.launch { repo.addToBuy(listOf(t), null) }
+        scope.launch { repo.addToBuy(listOf(t), null, Shops.current) }
     }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -70,10 +77,13 @@ fun ToBuyScreen(repo: Repository, onBack: () -> Unit) {
                 if (items.any { !it.bought }) TextButton(onClick = {
                     val list = items.filter { !it.bought }.joinToString("\n") { "☐ " + it.name }
                     context.startActivity(Intent.createChooser(
-                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "🛒 Shopping list\n$list"), "Share list"))
+                        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "🛒 ${shop ?: "Shopping"} list\n$list"), "Share list"))
                 }) { app.kvetinka.ui.ShareSliceIcon(20.dp); Text(" Share") }
             }
             Eyebrow("🛒 To buy · ${items.count { !it.bought }}")
+            ShopPicker(all, onAddShop = { addingShop = true }, onRemoveShop = { name ->
+                scope.launch { repo.toBuy.forgetShop(name) }; Shops.remove(context, name)
+            })
         }
         item {
             // Looks like a box you can type in: a label, a ✏️, a strong outline, and it's ready
@@ -125,12 +135,86 @@ fun ToBuyScreen(repo: Repository, onBack: () -> Unit) {
                         color = if (it.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     )
                 }
+                if (shop == null && it.shop != null) Text(it.shop, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                 if (it.forSaveId != null) TextButton(onClick = { RecipeActivity.open(context, it.forSaveId) }) { Text("🍲") }
                 TextButton(onClick = { scope.launch { repo.toBuy.delete(it) } }) { Text("🗑") }
             }
         }
         if (items.any { it.bought }) item {
-            TextButton(onClick = { scope.launch { repo.toBuy.clearBought() } }) { Text("Clear ticked items") }
+            TextButton(onClick = { scope.launch { if (shop == null) repo.toBuy.clearBought() else repo.toBuy.clearBoughtIn(shop) } }) { Text("Clear ticked items") }
         }
     }
+}
+
+
+/** Shops you shop at, each with its own list. The last one picked is used when adding from a recipe. */
+object Shops {
+    private const val FILE = "kvetinka_shops"
+    val DEFAULT = listOf("Lidl", "ASDA", "Sainsbury's", "Tesco", "M&S", "Costco")
+
+    var names by mutableStateOf(DEFAULT); private set
+    /** Null means Any shop. */
+    var current by mutableStateOf<String?>(null); private set
+
+    fun load(c: android.content.Context) {
+        val p = c.getSharedPreferences(FILE, 0)
+        names = p.getString("names", null)?.split("\n")?.filter { it.isNotBlank() } ?: DEFAULT
+        current = p.getString("current", null)?.takeIf { it in names }
+    }
+
+    fun pick(c: android.content.Context, shop: String?) {
+        current = shop; c.getSharedPreferences(FILE, 0).edit().putString("current", shop).apply()
+    }
+
+    fun add(c: android.content.Context, name: String) {
+        val n = name.trim().take(30); if (n.isEmpty()) return
+        if (names.none { it.equals(n, true) }) { names = names + n; save(c) }
+        pick(c, names.first { it.equals(n, true) })
+    }
+
+    fun remove(c: android.content.Context, name: String) {
+        names = names - name; save(c); if (current == name) pick(c, null)
+    }
+
+    private fun save(c: android.content.Context) = c.getSharedPreferences(FILE, 0).edit().putString("names", names.joinToString("\n")).apply()
+}
+
+/** 🏪 Any shop ▾ — pick a shop's list, add a shop, or remove one. */
+@Composable
+private fun ShopPicker(all: List<app.kvetinka.data.ToBuyItem>, onAddShop: () -> Unit, onRemoveShop: (String) -> Unit) {
+    val context = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    fun count(s: String?) = all.count { !it.bought && (s == null || it.shop == s) }
+    androidx.compose.foundation.layout.Box(Modifier.padding(vertical = 4.dp)) {
+        app.kvetinka.ui.KChip("🏪 ${Shops.current ?: "Any shop"} · ${count(Shops.current)} ▾", Shops.current != null, { open = true })
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Text((if (Shops.current == null) "✓  " else "     ") + "Any shop (everything) · ${count(null)}") },
+                onClick = { open = false; Shops.pick(context, null) },
+            )
+            Shops.names.forEach { s ->
+                androidx.compose.material3.DropdownMenuItem(
+                    text = { Text((if (Shops.current == s) "✓  " else "     ") + s + (all.count { !it.bought && it.shop == s }.takeIf { it > 0 }?.let { " · $it" } ?: "")) },
+                    onClick = { open = false; Shops.pick(context, s) },
+                )
+            }
+            androidx.compose.material3.HorizontalDivider()
+            androidx.compose.material3.DropdownMenuItem(text = { Text("+  Add a shop…") }, onClick = { open = false; onAddShop() })
+            Shops.current?.let { s ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text("🗑  Remove $s (its items move to Any shop)") }, onClick = { open = false; onRemoveShop(s) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddShopDialog(onDone: (String?) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = { onDone(null) },
+        title = { Text("Add a shop") },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("e.g. Aldi") }) },
+        confirmButton = { TextButton(onClick = { onDone(name) }) { Text("Add") } },
+        dismissButton = { TextButton(onClick = { onDone(null) }) { Text("Cancel") } },
+    )
 }

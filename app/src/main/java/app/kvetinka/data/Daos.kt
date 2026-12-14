@@ -133,7 +133,9 @@ interface ToBuyDao {
 
     @androidx.room.Delete suspend fun delete(item: ToBuyItem)
     @Query("DELETE FROM to_buy WHERE bought = 1") suspend fun clearBought()
-    @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0 AND name = :name COLLATE NOCASE") suspend fun openWithName(name: String): Int
+    @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0 AND name = :name COLLATE NOCASE AND IFNULL(shop, '') = IFNULL(:shop, '')") suspend fun openWithName(name: String, shop: String?): Int
+    @Query("DELETE FROM to_buy WHERE bought = 1 AND IFNULL(shop, '') = :shop") suspend fun clearBoughtIn(shop: String)
+    @Query("UPDATE to_buy SET shop = NULL WHERE shop = :shop") suspend fun forgetShop(shop: String)
     @Query("SELECT title FROM saves WHERE id = :id") suspend fun recipeTitle(id: Long): String?
 }
 
