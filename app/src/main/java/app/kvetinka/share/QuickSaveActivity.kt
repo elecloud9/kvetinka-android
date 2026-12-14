@@ -112,17 +112,20 @@ class QuickSaveActivity : ComponentActivity() {
                         }
                     },
                 )
+                var checking by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Long?>(null) }
                 naming?.let { (id, title) ->
-                    app.kvetinka.ui.NameDialog(
+                    if (checking == null) app.kvetinka.ui.NameDialog(
                         initial = title,
                         onDone = { name ->
                             lifecycleScope.launch {
                                 if (name != null) withContext(Dispatchers.IO) { repo.rename(id, name) }
-                                finish()
+                                checking = id
                             }
                         },
                     )
                 }
+                // Same dish saved before? Join them so everything is in one recipe.
+                checking?.let { id -> app.kvetinka.ui.SameDishCheck(repo, id) { finish() } }
             }
         }
     }

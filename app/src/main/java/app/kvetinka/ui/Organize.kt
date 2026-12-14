@@ -77,6 +77,7 @@ fun SelectionBar(onOrganise: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val saves by repo.saves.byIds(ids).collectAsStateWithLifecycle(initialValue = emptyList())
     val cats by repo.categories.all().collectAsStateWithLifecycle(initialValue = emptyList())
     var askDelete by remember { mutableStateOf(false) }
@@ -119,6 +120,15 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
                 scope.launch { repo.saves.setCategory(ids, null) }
             })
 
+            if (ids.size >= 2) {
+                KCard("🔗  Join into one recipe", "Same dish saved more than once? Keep one recipe with all the screenshots, photos and notes.", onClick = {
+                    scope.launch {
+                        repo.merge(ids)
+                        android.widget.Toast.makeText(context, "Joined ${ids.size} saves into one recipe", android.widget.Toast.LENGTH_SHORT).show()
+                        done()
+                    }
+                })
+            }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { askDelete = true }, modifier = Modifier.weight(1f)) {
                     Text("🗑 Delete", color = MaterialTheme.colorScheme.error)

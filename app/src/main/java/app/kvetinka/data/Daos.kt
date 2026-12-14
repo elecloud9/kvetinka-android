@@ -38,6 +38,10 @@ interface SaveDao {
     @Query("UPDATE saves SET categoryId = :categoryId WHERE id IN (:ids)") suspend fun setCategory(ids: List<Long>, categoryId: Long?)
     @Query("UPDATE saves SET favorite = :favorite WHERE id IN (:ids)") suspend fun setFavoriteMany(ids: List<Long>, favorite: Boolean)
     @Query("SELECT * FROM saves WHERE id IN (:ids)") fun byIds(ids: List<Long>): Flow<List<SavedItem>>
+    @Query("SELECT * FROM saves WHERE status != 'ARCHIVED'") suspend fun allOnce(): List<SavedItem>
+    @Query("UPDATE ingredients SET saveId = :to WHERE saveId = :from") suspend fun moveIngredients(from: Long, to: Long)
+    @Query("UPDATE steps SET saveId = :to WHERE saveId = :from") suspend fun moveSteps(from: Long, to: Long)
+    @Query("UPDATE notes SET saveId = :to WHERE saveId = :from") suspend fun moveNotes(from: Long, to: Long)
 
     @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' ORDER BY createdAt DESC")
     fun activeSaves(): Flow<List<SavedItem>>

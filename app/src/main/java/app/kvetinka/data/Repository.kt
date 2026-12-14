@@ -34,6 +34,59 @@ class Repository(private val db: KvetinkaDatabase) {
     suspend fun editStep(step: Step, text: String) =
         if (text.isBlank()) db.saves().deleteStep(step) else db.saves().updateStep(step.copy(originalText = text.trim()))
 
+    /**
+     * Puts several saves of the same dish together in one recipe: the recipe text, every
+     * screenshot and photo (kept as photos on the recipe), notes, link and author. The
+     * others are removed. Returns the id that was kept.
+     */
+    suspend fun merge(ids: List<Long>): Long? {
+        val saves = ids.mapNotNull { db.saves().get(it) }
+        if (saves.size < 2) return saves.firstOrNull()?.id
+        // Keep the one that already has a recipe, else the oldest.
+        val keep = saves.firstOrNull { hasRecipe(it.id) } ?: saves.minBy { it.createdAt }
+        var merged = keep
+        val keepHasRecipe = hasRecipe(keep.id)
+        for (o in saves) {
+            if (o.id == keep.id) continue
+            if (!keepHasRecipe && hasRecipe(o.id)) {
+                db.saves().moveIngredients(o.id, keep.id); db.saves().moveSteps(o.id, keep.id)
+            }
+            db.saves().moveNotes(o.id, keep.id)
+            o.screenshotPath?.let { path ->
+                if (merged.screenshotPath == null) merged = merged.copy(screenshotPath = path)
+                else db.saves().insertNote(Note(saveId = keep.id, kind = NoteKind.PHOTO, filePath = path, createdAt = o.createdAt))
+            }
+            merged = merged.copy(
+                sourceUrl = merged.sourceUrl ?: o.sourceUrl,
+                sourceName = merged.sourceName ?: o.sourceName,
+                author = merged.author ?: o.author,
+                categoryId = merged.categoryId ?: o.categoryId,
+                servings = merged.servings ?: o.servings,
+                favorite = merged.favorite || o.favorite,
+                pinned = merged.pinned || o.pinned,
+                kind = if (merged.kind == SaveKind.RECIPE || o.kind != SaveKind.RECIPE) merged.kind else SaveKind.RECIPE,
+            )
+            db.saves().delete(o) // Files now belong to the kept recipe, so they stay.
+        }
+        db.saves().update(merged)
+        return keep.id
+    }
+
+    /** Another save that looks like the same dish: same page, or the same/similar name. */
+    data class SameDish(val save: SavedItem, val samePage: Boolean)
+
+    suspend fun findSameDish(id: Long): SameDish? {
+        val me = db.saves().get(id) ?: return null
+        val others = db.saves().allOnce().filter { it.id != id }
+        me.sourceUrl?.let { u -> val k = UrlKey.of(u); others.firstOrNull { it.sourceUrl != null && UrlKey.of(it.sourceUrl) == k }?.let { return SameDish(it, true) } }
+        val name = normName(me.title)
+        if (name.length < 3) return null
+        return others.firstOrNull { val n = normName(it.title); n == name || (n.length >= 5 && name.length >= 5 && (n.contains(name) || name.contains(n))) }
+            ?.let { SameDish(it, false) }
+    }
+
+    private fun normName(t: String) = t.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").replace(Regex("\\s+"), " ").trim()
+
     /** Edit the "Recipe by … · site" line by hand. */
     suspend fun setSource(id: Long, author: String?, site: String?) {
         val s = db.saves().get(id) ?: return

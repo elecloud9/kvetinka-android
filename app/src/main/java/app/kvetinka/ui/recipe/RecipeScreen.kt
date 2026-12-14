@@ -88,6 +88,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     var editSource by remember { mutableStateOf(false) }
     var organising by remember { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(askName) }
+    var checkingSame by remember { mutableStateOf(false) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val ctx = LocalContext.current
     var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
@@ -192,7 +193,15 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     }
     if (naming) app.kvetinka.ui.NameDialog(s.title) { name ->
         naming = false
-        if (name != null) scope.launch { repo.rename(s.id, name) }
+        scope.launch {
+            if (name != null) repo.rename(s.id, name)
+            if (askName) checkingSame = true
+        }
+    }
+    // A brand-new save of a dish you already have: join them into one recipe.
+    if (checkingSame) app.kvetinka.ui.SameDishCheck(repo, s.id) { kept ->
+        checkingSame = false
+        if (kept != s.id) { RecipeActivity.open(ctx, kept); onClose() }
     }
     if (organising) app.kvetinka.ui.OrganizeSheet(repo, listOf(s.id)) { organising = false }
     if (editSource) SourceDialog(s.author, s.sourceName, onDismiss = { editSource = false }) { a, site ->
