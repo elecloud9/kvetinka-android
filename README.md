@@ -40,6 +40,9 @@ This is the first scaffold:
 
 - **Camera:** photograph a cookbook page or handwritten recipe and extract it with on-device text
   recognition, or snap the finished food as a photo or idea.
+- **Cook from screenshots:** screenshot-only saves are read on the phone too. Ingredients, steps
+  and times ("bake 20 min") are picked out for cooking mode with one-tap timers, and the original
+  screenshot stays one tap away.
 - **Favorites and pinned:** a star on every save, plus pinning regular recipes to the top of the
   Inbox. Link-only placeholder saves will be renamed "For later" so "Pinned" means regulars.
 - **Save calendar:** scroll a calendar to a day and see everything saved then, screenshots
