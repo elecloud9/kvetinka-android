@@ -33,8 +33,15 @@ jobs:
 
       - name: Restore release key
         if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.KVETINKA_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KVETINKA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/kvetinka-release.jks"
+          # Strip spaces and line breaks that can sneak in when pasting the secret.
+          printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' > "$RUNNER_TEMP/keystore.b64"
+          if ! base64 -d "$RUNNER_TEMP/keystore.b64" > "$RUNNER_TEMP/kvetinka-release.jks" 2>/dev/null; then
+            echo "::error::KVETINKA_KEYSTORE_BASE64 is not valid base64. Paste the whole contents of KVETINKA_KEYSTORE_BASE64.txt, nothing else."
+            exit 1
+          fi
           echo "KVETINKA_KEYSTORE_PATH=$RUNNER_TEMP/kvetinka-release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
