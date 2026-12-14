@@ -593,8 +593,8 @@ fun ScreenshotViewer(path: String, action: Pair<String, () -> Unit>? = null, onD
                 action?.let { (label, go) ->
                     androidx.compose.material3.Button(
                         onClick = { onDismiss(); go() },
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp),
-                    ) { Text(label) }
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 56.dp),
+                    ) { Text(label, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
                 }
             }
         }

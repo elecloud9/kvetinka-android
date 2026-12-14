@@ -27,7 +27,13 @@ object TextRecipeParser {
     )
 
     /** "Makes 25", "Serves 4", "Porcie: 6": never a title. */
-    private val servingsLine = Regex("""^(makes|serves|yields?|for|porci[ae]|počet porcií|na)\b.*\d""", RegexOption.IGNORE_CASE)
+    // Fuzzy, because OCR misspells these ("MAKEES 2 LARGE").
+    private val servingsLine = Regex("""^(ma+k\w{0,3}|serv\w{0,3}|yields?|for|porci[ae]|počet porcií|na)\b.*\d""", RegexOption.IGNORE_CASE)
+    /** The second line of a yield, like "LOAVES" after "MAKES 2 LARGE". */
+    private val yieldWord = Regex("""^(loaves|loaf|servings?|portions?|people|pieces|slices|cakes|muffins|cookies|biscuits|rolls|buns|porci[ií]|kusov|ks)\.?$""", RegexOption.IGNORE_CASE)
+
+    /** True for "Makes 2 large loaves", "Serves 4" and their second lines: never a title. */
+    fun isYieldLine(line: String): Boolean = servingsLine.containsMatchIn(line.trim()) || yieldWord.matches(line.trim())
 
     /**
      * Fixes common OCR slips on cookbook pages: "o2"/"0z" for oz, "8" or "9" for g in
@@ -78,7 +84,7 @@ object TextRecipeParser {
                     else -> method += line
                 }
                 Section.UNKNOWN -> when {
-                    servingsLine.containsMatchIn(line) -> Unit
+                    isYieldLine(line) -> Unit
                     title == null && ingredients.isEmpty() && method.isEmpty() && !quantity.containsMatchIn(line) && line.length <= 60 -> title = line
                     num != null && num.groupValues[2].length > 25 -> method += num.groupValues[2]
                     quantity.containsMatchIn(line) && line.length <= 60 -> ingredients += bul ?: line
@@ -95,7 +101,7 @@ object TextRecipeParser {
         val steps = cleanSteps.mapIndexed { i, s ->
             SchemaRecipeParser.ParsedStep("", s, StageGuesser.stageFor(s, i, cleanSteps.size), StageGuesser.timerSeconds(s))
         }
-        val bestTitle = titleHint?.trim()?.takeIf { it.length in 3..60 && !servingsLine.containsMatchIn(it) && !quantity.containsMatchIn(it) }
+        val bestTitle = titleHint?.trim()?.takeIf { it.length in 3..60 && !isYieldLine(it) && !quantity.containsMatchIn(it) }
             ?: title
         return Parsed(
             bestTitle?.let { t -> if (t == t.uppercase() && t.any(Char::isLetter)) t.lowercase().replaceFirstChar { it.titlecase() } else t },

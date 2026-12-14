@@ -25,3 +25,19 @@ class OcrSanityTest {
         assertEquals("Grease a tin", OcrSanity.fix("Grease a tin"))
     }
 }
+
+class YieldLineTest {
+    @Test fun yieldLinesAreNeverTitles() {
+        listOf("MAKES 2 LARGE", "MAKEES 2 LARGE", "LOAVES", "Serves 4", "Makes 12 muffins", "Porcie: 6")
+            .forEach { assertTrue(it, TextRecipeParser.isYieldLine(it)) }
+        listOf("WALNUT & SEED BREAD", "Banana bread", "Makový koláč")
+            .forEach { assertFalse(it, TextRecipeParser.isYieldLine(it)) }
+    }
+    @Test fun skipsYieldForTitle() {
+        val p = TextRecipeParser.parse(
+            "MAKEES 2 LARGE\nLOAVES\nWALNUT &\nSEED BREAD\n450 g/1 lb wholemeal flour\n2 tsp salt\nIn a mixing bowl, mix together the flours.",
+            titleHint = "MAKEES 2 LARGE",
+        )
+        assertFalse(p.title, p.title!!.contains("MAKE", ignoreCase = true))
+    }
+}
