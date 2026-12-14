@@ -2,14 +2,38 @@
 
 Kvetinka isn't on the Play Store. These are the ways to install it and share it.
 
-## Option A: Send an APK link (sideloading)
+## Option A: Share the APK through Google Drive or OneDrive (sideloading)
 
-1. Every push to `main` builds an APK in GitHub Actions. Open the run in the **Actions** tab,
-   then download the `kvetinka-debug-apk` artifact. For other people, attach the APK to a
-   **GitHub Release** and send them its link.
-2. They open the link on the phone. The first time, Android asks to **allow installs from that
-   app**, for example Chrome, Gmail or Files. They allow it once.
-3. **Play Protect** may warn that the app is unknown. They tap **Install anyway**.
+The repo is private, so other people can't open GitHub links. Share the signed APK through
+Drive or OneDrive instead.
+
+**1. Get the signed APK** (you need to be signed in to GitHub):
+
+- **From a release:** open the repo's **Releases** page and download `kvetinka-<version>-<n>.apk`
+  under Assets. This is the easiest way, and it works in Chrome on your phone too.
+- **From any build on `main`:** open the run in the **Actions** tab and download the
+  `kvetinka-release-apk` artifact. GitHub delivers artifacts as a `.zip`, so unzip it to get
+  the `.apk`.
+
+Share only the signed **release** APK, never the debug one.
+
+**2. Upload and share the link:**
+
+- **Google Drive:** upload the APK. Then go to ⋮ › Share › Copy link, set **General access**
+  to **Anyone with the link** (Viewer), and copy the link.
+- **OneDrive:** upload the APK. Then go to Share › link settings, choose **Anyone with the
+  link** (can view), and copy the link.
+
+Send the link by message or email. For each new version, upload the new APK and send a new
+link. In Drive you can use **Manage versions › Upload new version** to keep the same link.
+
+**3. Install on the phone:**
+
+1. Open the link and download the APK. If Drive or OneDrive warns that it can't scan the file
+   for viruses, tap **Download anyway**.
+2. Open the downloaded file. The first time, Android asks to **allow installs from this
+   source**, for example Chrome, Drive or Files. Allow it once.
+3. If **Play Protect** says the app is unknown, tap **More details › Install anyway**.
 
 Things to know:
 
@@ -34,7 +58,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-Then send people the link to the release page.
+Download the APK from the release and share it as described in Option A.
 
 - **Updates don't arrive by themselves.** You send a new link for every version, unless we add
   an in-app "new version available" check later.
