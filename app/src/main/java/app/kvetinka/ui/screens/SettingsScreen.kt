@@ -16,6 +16,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -82,6 +84,19 @@ fun SettingsScreen() {
                 "Metric shows grams and ml (cups of flour, sugar and so on become grams). Imperial shows cups and ounces. You can still switch on each recipe.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        item { Eyebrow("Sharing", Modifier.padding(top = 8.dp)) }
+        item {
+            var name by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.kvetinka.data.ProfilePrefs.name) }
+            androidx.compose.material3.OutlinedTextField(
+                value = name,
+                onValueChange = { name = it; app.kvetinka.data.ProfilePrefs.set(context, it) },
+                label = { Text("Your name for shares") },
+                supportingText = { Text("Shown as \"Shared by …\". The original author always stays on the recipe.") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 

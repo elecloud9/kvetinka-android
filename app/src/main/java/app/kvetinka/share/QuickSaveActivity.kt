@@ -49,7 +49,10 @@ import kotlinx.coroutines.launch
  */
 class QuickSaveActivity : ComponentActivity() {
 
-    data class Shared(val url: String?, val title: String, val image: Uri?)
+    data class Shared(val url: String?, val title: String, val image: Uri?, val text: String = "") {
+        /** The original publisher, if the shared text or link names one. */
+        val author get() = app.kvetinka.extract.Attribution.guess(sharedText = text, url = url)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +85,7 @@ class QuickSaveActivity : ComponentActivity() {
                                 shared.image != null && kind != SaveKind.PIN -> saveImage(repo, shared, kind)
                                 else -> {
                                     // TODO: open the category picker (screen 11) for IDEA.
-                                    repo.quickSave(kind, shared.title, shared.url)
+                                    repo.quickSave(kind, shared.title, shared.url, author = shared.author)
                                     "Saved to Kvetinka"
                                 }
                             }
@@ -115,16 +118,16 @@ class QuickSaveActivity : ComponentActivity() {
         return when (result) {
             is RecipeExtractor.Result.Found -> {
                 val r = result.recipe
-                withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId) }
+                withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId, sharedText = shared.text) }
                 (if (intoId != null) "Already saved, recipe added: " else "Recipe saved: ") +
                     "${r.ingredients.size} ingredients, ${r.steps.size} steps"
             }
             RecipeExtractor.Result.NoRecipeData -> {
-                repo.quickSave(SaveKind.PIN, shared.title, url)
+                repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
                 "No recipe data on this page yet, so the link was pinned to your Inbox"
             }
             is RecipeExtractor.Result.Failed -> {
-                repo.quickSave(SaveKind.PIN, shared.title, url)
+                repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
                 "Couldn't open the page, so the link was pinned to your Inbox"
             }
         }
@@ -143,7 +146,7 @@ class QuickSaveActivity : ComponentActivity() {
                 @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
             val title = subject.ifBlank { text.replace(url.orEmpty(), "").trim() }
-            return Shared(url, title, image)
+            return Shared(url, title, image, text)
         }
     }
 }

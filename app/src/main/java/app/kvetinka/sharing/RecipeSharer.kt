@@ -26,6 +26,7 @@ class RecipeSharer(private val context: Context, private val repo: Repository) {
             ingredients = repo.saves.ingredientsOnce(saveId),
             steps = repo.saves.stepsOnce(saveId),
             photos = photoFiles.map { it.readBytes() },
+            sharedBy = app.kvetinka.data.ProfilePrefs.name.ifBlank { null },
         )
     }
 

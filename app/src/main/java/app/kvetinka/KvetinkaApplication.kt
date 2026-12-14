@@ -17,6 +17,7 @@ class KvetinkaApplication : Application() {
         super.onCreate()
         app.kvetinka.ui.theme.ThemePrefs.load(this)
         app.kvetinka.units.UnitPrefs.load(this)
+        app.kvetinka.data.ProfilePrefs.load(this)
         app.kvetinka.security.AppLock.load(this)
         app.kvetinka.timers.KitchenTimers.createChannel(this)
         repository = Repository(KvetinkaDatabase.create(this))

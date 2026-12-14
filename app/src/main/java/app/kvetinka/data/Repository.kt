@@ -10,16 +10,23 @@ class Repository(private val db: KvetinkaDatabase) {
     }
 
     /** Quick save from the share sheet. Extraction and screenshots are filled in later. */
-    suspend fun quickSave(kind: SaveKind, title: String, url: String?, categoryId: Long? = null): Long =
+    suspend fun quickSave(kind: SaveKind, title: String, url: String?, categoryId: Long? = null, author: String? = null): Long =
         db.saves().insert(
             SavedItem(
                 kind = kind,
                 title = title.ifBlank { url ?: "Untitled save" },
                 sourceUrl = url,
                 sourceName = url?.let(::hostOf),
+                author = author,
                 categoryId = categoryId,
             )
         )
+
+    /** Edit the "Recipe by … · site" line by hand. */
+    suspend fun setSource(id: Long, author: String?, site: String?) {
+        val s = db.saves().get(id) ?: return
+        db.saves().update(s.copy(author = author?.trim()?.ifBlank { null }, sourceName = site?.trim()?.ifBlank { null }))
+    }
 
     /** Everything that belongs to a deleted save, so Undo can put it back exactly. */
     data class DeletedSave(val save: SavedItem, val ingredients: List<Ingredient>, val steps: List<Step>, val notes: List<Note>) {
@@ -62,7 +69,8 @@ class Repository(private val db: KvetinkaDatabase) {
      * Saves a recipe found by extraction, with its ingredients and stage-sorted steps.
      * With [intoId], fills in an earlier link-only save of the same page instead of adding a new one.
      */
-    suspend fun saveExtracted(r: app.kvetinka.extract.SchemaRecipeParser.Recipe, url: String, intoId: Long? = null): Long {
+    suspend fun saveExtracted(r: app.kvetinka.extract.SchemaRecipeParser.Recipe, url: String, intoId: Long? = null, sharedText: String? = null): Long {
+        val author = app.kvetinka.extract.Attribution.guess(pageAuthor = r.author, sharedText = sharedText, url = url)
         val categoryId = guessCategory(r.categoryHints + r.title)?.let { db.categories().byName(it)?.id }
         val existing = intoId?.let { db.saves().get(it) }
         val id = if (existing != null) {
@@ -71,6 +79,8 @@ class Repository(private val db: KvetinkaDatabase) {
                     kind = SaveKind.RECIPE,
                     title = r.title,
                     sourceName = r.siteName ?: existing.sourceName ?: hostOf(url),
+                    author = existing.author ?: author,
+                    publishedAt = r.datePublished ?: existing.publishedAt,
                     servings = r.servings ?: existing.servings,
                     categoryId = existing.categoryId ?: categoryId,
                     caloriesKcal = r.caloriesKcal ?: existing.caloriesKcal,
@@ -84,6 +94,8 @@ class Repository(private val db: KvetinkaDatabase) {
                 title = r.title,
                 sourceUrl = url,
                 sourceName = r.siteName ?: hostOf(url),
+                author = author,
+                publishedAt = r.datePublished,
                 servings = r.servings,
                 categoryId = categoryId,
                 caloriesKcal = r.caloriesKcal,
@@ -119,6 +131,7 @@ class Repository(private val db: KvetinkaDatabase) {
                 sourceUrl = url,
                 sourceName = url?.let(::hostOf) ?: if (kind == SaveKind.SCAN) "Scanned" else null,
                 screenshotPath = imagePath,
+                author = app.kvetinka.extract.Attribution.guess(url = url, ocrText = text),
                 categoryId = categoryId,
             )
         )

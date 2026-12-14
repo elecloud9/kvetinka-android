@@ -21,6 +21,10 @@ object SchemaRecipeParser {
         val caloriesKcal: Int?,
         val proteinGrams: Double?,
         val siteName: String?,
+        /** Who published it (schema.org author), e.g. "Anna Nováková". */
+        val author: String? = null,
+        /** As given by the page, e.g. "2024-03-01". */
+        val datePublished: String? = null,
     )
 
     data class ParsedStep(val title: String, val text: String, val stage: CookStage, val timerSeconds: Int?)
@@ -77,7 +81,17 @@ object SchemaRecipeParser {
             caloriesKcal = nutrition?.optString("calories")?.let(::firstNumber)?.toInt(),
             proteinGrams = nutrition?.optString("proteinContent")?.let(::firstNumber),
             siteName = siteName ?: o.optJSONObject("publisher")?.optString("name")?.takeIf { it.isNotBlank() },
+            author = authorOf(o.opt("author")),
+            datePublished = o.optString("datePublished").take(10).takeIf { it.isNotBlank() },
         )
+    }
+
+    /** author can be a string, a Person/Organization, or a list of them. */
+    private fun authorOf(node: Any?): String? = when (node) {
+        is String -> clean(node).takeIf { it.isNotBlank() }
+        is JSONObject -> clean(node.optString("name")).takeIf { it.isNotBlank() }
+        is JSONArray -> (0 until node.length()).mapNotNull { authorOf(node.opt(it)) }.takeIf { it.isNotEmpty() }?.joinToString(" & ")
+        else -> null
     }
 
     /** recipeInstructions can be a string, a list of strings, HowToSteps, or HowToSections. */

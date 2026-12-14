@@ -19,6 +19,9 @@ data class RecipePackage(
     val title: String,
     val sourceUrl: String?,
     val sourceName: String?,
+    /** The original publisher. Never replaced by whoever passes it on. */
+    val author: String?,
+    val publishedAt: String?,
     val servings: String?,
     val category: String?,
     val ingredients: List<Line>,
@@ -38,6 +41,8 @@ data class RecipePackage(
         put("title", title)
         putOpt("sourceUrl", sourceUrl)
         putOpt("sourceName", sourceName)
+        putOpt("author", author)
+        putOpt("publishedAt", publishedAt)
         putOpt("servings", servings)
         putOpt("category", category)
         putOpt("caloriesKcal", caloriesKcal)
@@ -58,7 +63,8 @@ data class RecipePackage(
     /** Plain-text card that reads well in WhatsApp (uses *bold* and _italic_). */
     fun toMessage(): String = buildString {
         append("*").append(title).append("*\n")
-        listOfNotNull(servings, sourceName).joinToString(" · ").takeIf { it.isNotBlank() }?.let { append(it).append('\n') }
+        app.kvetinka.extract.Attribution.line(author, sourceName)?.let { append("_").append(it).append("_\n") }
+        servings?.let { append(it).append('\n') }
         if (caloriesKcal != null || proteinGrams != null) {
             append(listOfNotNull(caloriesKcal?.let { "$it kcal" }, proteinGrams?.let { "${fmt(it)} g protein" }).joinToString(" · "))
             append(" per serving\n")
@@ -79,8 +85,8 @@ data class RecipePackage(
                 s.tweak?.let { t -> append("   ✎ _My tweak: ").append(t).append("_\n") }
             }
         }
-        sourceUrl?.let { append("\nOriginal: ").append(it).append('\n') }
-        append("\nShared from Kvetinka 🌻")
+        sourceUrl?.let { append("\nOriginal recipe: ").append(it).append('\n') }
+        sharedBy?.let { append("\nShared by ").append(it).append(" with Kvetinka 🌻") } ?: append("\nShared from Kvetinka 🌻")
     }
 
     companion object {
@@ -102,6 +108,8 @@ data class RecipePackage(
             title = save.title,
             sourceUrl = save.sourceUrl,
             sourceName = save.sourceName,
+            author = save.author,
+            publishedAt = save.publishedAt,
             servings = save.servings,
             category = category,
             ingredients = ingredients.map { Line(it.originalText, it.tweakText) },
@@ -124,6 +132,8 @@ data class RecipePackage(
                 title = o.getString("title"),
                 sourceUrl = o.str("sourceUrl"),
                 sourceName = o.str("sourceName"),
+                author = o.str("author"),
+                publishedAt = o.str("publishedAt"),
                 servings = o.str("servings"),
                 category = o.str("category"),
                 ingredients = (0 until ing.length()).map { ing.getJSONObject(it).let { j -> Line(j.getString("original"), j.str("tweak")) } },

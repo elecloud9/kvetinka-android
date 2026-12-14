@@ -77,6 +77,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
+    var editSource by remember { mutableStateOf(false) }
     val ctx = LocalContext.current
     var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
     val scope = rememberCoroutineScope()
@@ -111,7 +112,16 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            listOfNotNull(s.servings, s.sourceName).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
+            // "Recipe by … · site": tap to correct or fill in who published it.
+            TextButton(onClick = { editSource = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    app.kvetinka.extract.Attribution.line(s.author, s.sourceName) ?: "+ Add who published this",
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            listOfNotNull(s.servings, s.sharedBy?.let { "Shared by $it" }).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
                 Text(it, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
             }
             Row(
@@ -162,6 +172,10 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                 onClose()
             }
         })
+    }
+    if (editSource) SourceDialog(s.author, s.sourceName, onDismiss = { editSource = false }) { a, site ->
+        editSource = false
+        scope.launch { repo.setSource(s.id, a, site) }
     }
     if (showShot && s.screenshotPath != null) ScreenshotViewer(s.screenshotPath) { showShot = false }
 }
@@ -361,4 +375,24 @@ private fun ScreenshotViewer(path: String, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** Edit who published the recipe and where. */
+@Composable
+private fun SourceDialog(author: String?, site: String?, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var a by remember { mutableStateOf(author.orEmpty()) }
+    var w by remember { mutableStateOf(site.orEmpty()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Who published this?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(a, { a = it }, label = { Text("Recipe by (name or @handle)") }, singleLine = true)
+                androidx.compose.material3.OutlinedTextField(w, { w = it }, label = { Text("Website, book or account") }, singleLine = true)
+                Text("This stays with the recipe whenever you share it.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(a, w) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

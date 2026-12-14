@@ -47,6 +47,12 @@ data class SavedItem(
     val sourceUrl: String? = null,
     /** Readable source, e.g. "The Weekday Table", "Instagram", "Grandma's notebook". */
     val sourceName: String? = null,
+    /** Who originally published the recipe ("Anna Nováková", "@bakewithmaria"). Kept when shared. */
+    val author: String? = null,
+    /** When the original was published, as the page gave it (e.g. "2024-03-01"). */
+    val publishedAt: String? = null,
+    /** Who sent it to you, for recipes imported from a .kvetinka file. Separate from the author. */
+    val sharedBy: String? = null,
     /** Path under filesDir/screenshots. */
     val screenshotPath: String? = null,
     val categoryId: Long? = null,
@@ -115,6 +121,10 @@ data class Note(
     /** Path under filesDir for voice or photo notes. */
     val filePath: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    /** The method step (0-based) the note was made on while cooking, if any. */
+    val stepPosition: Int? = null,
+    /** Length of a voice note. */
+    val durationMs: Long? = null,
 )
 
 /** Screen 07 · To buy. */

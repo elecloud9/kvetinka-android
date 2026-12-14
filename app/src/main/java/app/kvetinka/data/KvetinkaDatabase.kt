@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Category::class, SavedItem::class, Ingredient::class, Step::class, Note::class, ToBuyItem::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class KvetinkaDatabase : RoomDatabase() {
@@ -22,13 +22,24 @@ abstract class KvetinkaDatabase : RoomDatabase() {
 
         fun create(context: Context): KvetinkaDatabase =
             Room.databaseBuilder(context, KvetinkaDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
 
         /** v2: "pinned" for recipes cooked regularly. */
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE saves ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** v3: original author and dates for attribution; cooking notes tied to a step. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE saves ADD COLUMN author TEXT")
+                db.execSQL("ALTER TABLE saves ADD COLUMN publishedAt TEXT")
+                db.execSQL("ALTER TABLE saves ADD COLUMN sharedBy TEXT")
+                db.execSQL("ALTER TABLE notes ADD COLUMN stepPosition INTEGER")
+                db.execSQL("ALTER TABLE notes ADD COLUMN durationMs INTEGER")
             }
         }
 

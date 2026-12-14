@@ -21,7 +21,11 @@ class RecipeImporter(private val context: Context, private val repo: Repository)
                 kind = SaveKind.RECIPE,
                 title = pkg.title,
                 sourceUrl = pkg.sourceUrl,
-                sourceName = pkg.sourceName ?: "Shared with you",
+                sourceName = pkg.sourceName,
+                // The original author stays; who sent it is kept separately.
+                author = pkg.author,
+                publishedAt = pkg.publishedAt,
+                sharedBy = pkg.sharedBy ?: "family",
                 servings = pkg.servings,
                 categoryId = categoryId,
                 nutritionEnabled = pkg.caloriesKcal != null || pkg.proteinGrams != null,
