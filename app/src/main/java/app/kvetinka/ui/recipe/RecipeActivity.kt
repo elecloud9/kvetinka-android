@@ -27,17 +27,20 @@ class RecipeActivity : FragmentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         val saveId = intent.getLongExtra(EXTRA_SAVE_ID, -1)
+        val askName = intent.getBooleanExtra(EXTRA_ASK_NAME, false) && savedInstanceState == null
         val repo = (application as KvetinkaApplication).repository
         setContent {
-            KvetinkaTheme { app.kvetinka.security.LockGate { RecipeScreen(repo, saveId, onClose = { finish() }) } }
+            KvetinkaTheme { app.kvetinka.security.LockGate { RecipeScreen(repo, saveId, askName = askName, onClose = { finish() }) } }
         }
     }
 
     companion object {
         private const val EXTRA_SAVE_ID = "save_id"
-        fun open(context: Context, saveId: Long) =
+        private const val EXTRA_ASK_NAME = "ask_name"
+        /** [askName]: a brand-new save, so ask what it's called first. */
+        fun open(context: Context, saveId: Long, askName: Boolean = false) =
             context.startActivity(
-                Intent(context, RecipeActivity::class.java).putExtra(EXTRA_SAVE_ID, saveId)
+                Intent(context, RecipeActivity::class.java).putExtra(EXTRA_SAVE_ID, saveId).putExtra(EXTRA_ASK_NAME, askName)
                     .apply { if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
             )
     }

@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,7 +70,7 @@ import java.io.File
 private enum class Mode { RECIPE, COOK }
 
 @Composable
-fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
+fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClose: () -> Unit) {
     val save by repo.saves.byId(saveId).collectAsStateWithLifecycle(initialValue = null)
     val ingredients by repo.saves.ingredients(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
     val steps by repo.saves.steps(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
@@ -78,6 +79,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
     var editSource by remember { mutableStateOf(false) }
+    var naming by rememberSaveable { mutableStateOf(askName) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val ctx = LocalContext.current
     var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
@@ -120,12 +122,13 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                 (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)
             Text(
                 s.title,
+                // Tap the name to change it.
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { naming = true },
                 style = if (collapsed) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 maxLines = if (collapsed) 1 else 2,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
             androidx.compose.animation.AnimatedVisibility(visible = !collapsed) {
                 // Mode and units in one swipeable row to save space.
@@ -174,6 +177,10 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                 onClose()
             }
         })
+    }
+    if (naming) app.kvetinka.ui.NameDialog(s.title) { name ->
+        naming = false
+        if (name != null) scope.launch { repo.rename(s.id, name) }
     }
     if (editSource) SourceDialog(s.author, s.sourceName, onDismiss = { editSource = false }) { a, site ->
         editSource = false

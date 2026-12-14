@@ -22,6 +22,11 @@ class Repository(private val db: KvetinkaDatabase) {
             )
         )
 
+    suspend fun rename(id: Long, title: String) {
+        val s = db.saves().get(id) ?: return
+        title.trim().takeIf { it.isNotEmpty() }?.let { db.saves().update(s.copy(title = it)) }
+    }
+
     /** Edit the "Recipe by … · site" line by hand. */
     suspend fun setSource(id: Long, author: String?, site: String?) {
         val s = db.saves().get(id) ?: return

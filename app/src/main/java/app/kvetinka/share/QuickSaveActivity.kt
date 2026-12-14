@@ -48,6 +48,9 @@ import kotlinx.coroutines.launch
  * Quick save sheet over the app the person was in.
  */
 class QuickSaveActivity : ComponentActivity() {
+    /** The save just made, so its name can be asked for. */
+    private var lastId: Long? = null
+
 
     data class Shared(val url: String?, val title: String, val image: Uri?, val text: String = "") {
         /** The original publisher, if the shared text or link names one. */
@@ -60,7 +63,8 @@ class QuickSaveActivity : ComponentActivity() {
         val repo = (application as KvetinkaApplication).repository
         setContent {
             KvetinkaTheme {
-                QuickSaveSheet(
+                var naming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Long, String>?>(null) }
+                if (naming == null) QuickSaveSheet(
                     shared = shared,
                     onDismiss = { finish() },
                     onSave = { kind ->
@@ -85,15 +89,29 @@ class QuickSaveActivity : ComponentActivity() {
                                 shared.image != null && kind != SaveKind.PIN -> saveImage(repo, shared, kind)
                                 else -> {
                                     // TODO: open the category picker (screen 11) for IDEA.
-                                    repo.quickSave(kind, shared.title, shared.url, author = shared.author)
+                                    lastId = repo.quickSave(kind, shared.title, shared.url, author = shared.author)
                                     "Saved to Kvetinka"
                                 }
                             }
                             Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
-                            finish()
+                            // Ask for the name straight away, pre-filled with what Kvetinka found.
+                            val id = lastId
+                            val save = id?.let { withContext(Dispatchers.IO) { repo.saves.get(it) } }
+                            if (save != null) naming = save.id to save.title else finish()
                         }
                     },
                 )
+                naming?.let { (id, title) ->
+                    app.kvetinka.ui.NameDialog(
+                        initial = title,
+                        onDone = { name ->
+                            lifecycleScope.launch {
+                                if (name != null) withContext(Dispatchers.IO) { repo.rename(id, name) }
+                                finish()
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -105,7 +123,7 @@ class QuickSaveActivity : ComponentActivity() {
         val text = Ocr.read(this, ImageStore.uriFor(this, path))
         val saveKind = if (kind == SaveKind.RECIPE) SaveKind.SCREENSHOT else kind
         return withContext(Dispatchers.IO) {
-            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, text, shared.url).message
+            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, text, shared.url).also { lastId = it.id }.message
         }
     }
 
@@ -118,16 +136,16 @@ class QuickSaveActivity : ComponentActivity() {
         return when (result) {
             is RecipeExtractor.Result.Found -> {
                 val r = result.recipe
-                withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId, sharedText = shared.text) }
+                lastId = withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId, sharedText = shared.text) }
                 (if (intoId != null) "Already saved, recipe added: " else "Recipe saved: ") +
                     "${r.ingredients.size} ingredients, ${r.steps.size} steps"
             }
             RecipeExtractor.Result.NoRecipeData -> {
-                repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
+                lastId = repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
                 "No recipe data on this page yet, so the link was pinned to your Inbox"
             }
             is RecipeExtractor.Result.Failed -> {
-                repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
+                lastId = repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
                 "Couldn't open the page, so the link was pinned to your Inbox"
             }
         }

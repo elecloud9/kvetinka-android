@@ -94,7 +94,7 @@ private fun process(context: Context, path: String, food: Boolean) {
                     else -> "Photo saved to your Inbox. No recipe text found, so try a sharper, closer photo."
                 },
             )
-            RecipeActivity.open(app, r.id)
+            RecipeActivity.open(app, r.id, askName = true)
         }
     }
 }
