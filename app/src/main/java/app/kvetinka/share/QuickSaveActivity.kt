@@ -63,18 +63,20 @@ class QuickSaveActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val shared = parse(intent)
+        val sharedAsIs = parse(intent)
         val repo = (application as KvetinkaApplication).repository
         setContent {
             KvetinkaTheme {
                 var naming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Long, String>?>(null) }
                 val cats by repo.categories.all().collectAsStateWithLifecycle(initialValue = emptyList())
                 if (naming == null) QuickSaveSheet(
-                    shared = shared,
+                    shared = sharedAsIs,
                     categories = cats,
                     onDismiss = { finish() },
                     onSave = { kind, pickedCategory, toTry ->
                         lifecycleScope.launch {
+                            // share.google and other short links: use the real recipe site from here on.
+                            val shared = sharedAsIs.url?.let { sharedAsIs.copy(url = RecipeExtractor.resolve(it)) } ?: sharedAsIs
                             // Same page shared again: open or fill in the earlier save, never a duplicate.
                             val existing = if (shared.image == null && shared.url != null)
                                 withContext(Dispatchers.IO) { repo.findByUrl(shared.url) } else null

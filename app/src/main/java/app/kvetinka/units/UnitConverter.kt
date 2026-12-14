@@ -120,13 +120,13 @@ object UnitConverter {
         return when (system) {
             UnitSystem.METRIC -> {
                 if (isMetricUnit) return null
+                // Spoons are used in metric kitchens too: "1 tsp baking powder" stays as it is.
+                if (unit == "tsp" || unit == "tbsp") return null
                 if (massG != null) return metricMass(massG)
                 val ml = volumeMl ?: return null
                 val gpc = gramsPerCup(ingredient)
-                // Small spoon amounts of liquids stay as spoons; dry things become grams.
-                if (gpc != null) metricMass(ml / CUP * gpc)
-                else if (unit == "tsp" || unit == "tbsp") null
-                else metricVolume(ml)
+                // Cups of dry things become grams; liquids become millilitres.
+                if (gpc != null) metricMass(ml / CUP * gpc) else metricVolume(ml)
             }
             UnitSystem.IMPERIAL -> {
                 if (!isMetricUnit) return null

@@ -69,6 +69,13 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
     androidx.activity.compose.BackHandler(enabled = seeAll && !app.kvetinka.ui.Selection.active) { seeAll = false }
     var showTip by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    // Saves that look like the same dish (often from before joining existed): offer to join them.
+    var keptApart by remember { mutableStateOf(context.getSharedPreferences("same_dish", 0).getStringSet("kept", emptySet())!!.toSet()) }
+    var sameDish by remember { mutableStateOf<List<SavedItem>?>(null) }
+    androidx.compose.runtime.LaunchedEffect(saves, keptApart) {
+        sameDish = repo.sameDishGroups().firstOrNull { g -> g.map { it.id }.sorted().joinToString(",") !in keptApart }
+    }
     androidx.compose.runtime.LaunchedEffect(saves.isNotEmpty()) {
         if (saves.isNotEmpty() && app.kvetinka.ui.Onboarding.firstTime(context, "hold_to_organise")) showTip = true
     }
@@ -93,6 +100,25 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
+        sameDish?.let { g ->
+            item(key = "same-dish") {
+                SameDishOffer(
+                    group = g,
+                    onJoin = {
+                        scope.launch {
+                            repo.merge(g.map { it.id })
+                            android.widget.Toast.makeText(context, "Joined into one recipe", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onKeep = {
+                        val key = g.map { it.id }.sorted().joinToString(",")
+                        context.getSharedPreferences("same_dish", 0).edit()
+                            .putStringSet("kept", (keptApart + key).toSet()).apply()
+                        keptApart = keptApart + key
+                    },
+                )
+            }
+        }
         if (showTip && saves.isNotEmpty()) {
             item { app.kvetinka.ui.TipCard("Press and hold a save to move it to a category (or a new one), mark it To try, or delete it.") { showTip = false } }
         }
@@ -193,4 +219,26 @@ internal fun tagOf(kind: SaveKind) = when (kind) {
     SaveKind.RECIPE -> "Recipe"
     SaveKind.IDEA -> "Idea"
     SaveKind.SCAN -> "Scan"
+}
+
+@Composable
+private fun SameDishOffer(group: List<SavedItem>, onJoin: () -> Unit, onKeep: () -> Unit) {
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("🔗  ${group.first().title} is saved ${group.size} times", style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(
+                group.joinToString(" · ") { tagOf(it.kind) } + ". Join them into one recipe with all the photos, screenshots and notes?",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.Button(onClick = onJoin) { Text("Join") }
+                androidx.compose.material3.TextButton(onClick = onKeep) { Text("Keep apart") }
+            }
+        }
+    }
 }

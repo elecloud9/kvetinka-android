@@ -92,13 +92,28 @@ class Repository(private val db: KvetinkaDatabase) {
         val me = db.saves().get(id) ?: return null
         val others = db.saves().allOnce().filter { it.id != id }
         me.sourceUrl?.let { u -> val k = UrlKey.of(u); others.firstOrNull { it.sourceUrl != null && UrlKey.of(it.sourceUrl) == k }?.let { return SameDish(it, true) } }
-        val name = normName(me.title)
-        if (name.length < 3) return null
-        return others.firstOrNull { val n = normName(it.title); n == name || (n.length >= 5 && name.length >= 5 && (n.contains(name) || name.contains(n))) }
-            ?.let { SameDish(it, false) }
+        return others.firstOrNull { DishName.same(me.title, it.title) }?.let { SameDish(it, false) }
     }
 
-    private fun normName(t: String) = t.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").replace(Regex("\\s+"), " ").trim()
+    /**
+     * Saves that look like the same dish (same page, or the same name once "recipe", "easy",
+     * site names and so on are set aside), in groups of two or more. Newest group first.
+     */
+    suspend fun sameDishGroups(): List<List<SavedItem>> {
+        val all = db.saves().allOnce().sortedBy { it.createdAt }
+        val groupOf = HashMap<Long, Int>()
+        val groups = mutableListOf<MutableList<SavedItem>>()
+        for (s in all) {
+            val match = groups.indexOfFirst { g ->
+                g.any { o ->
+                    (s.sourceUrl != null && o.sourceUrl != null && UrlKey.of(s.sourceUrl) == UrlKey.of(o.sourceUrl)) ||
+                        DishName.same(s.title, o.title)
+                }
+            }
+            if (match >= 0) { groups[match] += s; groupOf[s.id] = match } else { groups += mutableListOf(s); groupOf[s.id] = groups.size - 1 }
+        }
+        return groups.filter { it.size >= 2 }.sortedByDescending { g -> g.maxOf { it.createdAt } }
+    }
 
     /** Edit the "Recipe by … · site" line by hand. */
     suspend fun setSource(id: Long, author: String?, site: String?) {

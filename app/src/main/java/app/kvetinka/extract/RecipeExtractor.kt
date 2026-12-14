@@ -18,12 +18,77 @@ object RecipeExtractor {
 
     suspend fun fromUrl(url: String): Result = withContext(Dispatchers.IO) {
         val html = try {
-            download(url)
+            download(resolve(url))
         } catch (e: Exception) {
             return@withContext Result.Failed(e.message ?: e.javaClass.simpleName)
         }
         SchemaRecipeParser.parse(html, url)?.let { Result.Found(it) } ?: Result.NoRecipeData
     }
+
+    /** Link shorteners and app share links that hide the real recipe site. */
+    private val SHORT_HOSTS = Regex(
+        "(?i)^(share\\.google|goo\\.gl|g\\.co|bit\\.ly|t\\.co|tinyurl\\.com|pin\\.it|fb\\.me|l\\.facebook\\.com|lm\\.facebook\\.com|" +
+            "l\\.instagram\\.com|ow\\.ly|buff\\.ly|rebrand\\.ly|shorturl\\.at|is\\.gd|search\\.app|app\\.goo\\.gl)$"
+    )
+
+    fun isShortLink(url: String): Boolean =
+        runCatching { SHORT_HOSTS.matches(URL(url).host.removePrefix("www.")) }.getOrDefault(false) || unwrapRedirector(url) != null
+
+    /** google.com/url?q=…, facebook l.php?u=… and similar wrappers carry the real address as a parameter. */
+    internal fun unwrapRedirector(url: String): String? {
+        val u = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+        val host = u.host?.lowercase() ?: return null
+        val wrapper = (host.contains("google.") && (u.path == "/url" || u.path.startsWith("/share"))) ||
+            host.endsWith("facebook.com") && u.path.startsWith("/l.php") || host == "l.instagram.com"
+        if (!wrapper) return null
+        val params = u.rawQuery.orEmpty().split('&').mapNotNull {
+            val i = it.indexOf('='); if (i <= 0) null else it.substring(0, i) to java.net.URLDecoder.decode(it.substring(i + 1), "UTF-8")
+        }.toMap()
+        return listOf("url", "q", "u", "link").firstNotNullOfOrNull { k -> params[k]?.takeIf { v -> v.startsWith("http") } }
+    }
+
+    /**
+     * Follows a short or share link to the real recipe page, so the save is named after the
+     * real site and the recipe can be read. Returns the link unchanged when it can't be resolved.
+     */
+    suspend fun resolve(url: String): String = withContext(Dispatchers.IO) {
+        if (!isShortLink(url)) return@withContext url
+        var current = url
+        repeat(8) {
+            unwrapRedirector(current)?.let { current = it; return@repeat }
+            val host = runCatching { URL(current).host.removePrefix("www.") }.getOrNull() ?: return@withContext current
+            if (!SHORT_HOSTS.matches(host) && !host.contains("google.")) return@withContext current
+            val conn = (URL(current).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 10_000; readTimeout = 10_000
+                setRequestProperty("User-Agent", UA)
+            }
+            try {
+                val code = conn.responseCode
+                val loc = conn.getHeaderField("Location")
+                if (code in 300..399 && loc != null) {
+                    current = URL(URL(current), loc).toString()
+                } else {
+                    // Some share pages redirect with a meta refresh, or only link to the page.
+                    val body = runCatching { conn.inputStream.bufferedReader().use { r -> r.readText().take(200_000) } }.getOrDefault("")
+                    val next = Regex("(?i)<meta[^>]+http-equiv=[\"']?refresh[^>]+url=([^\"'>]+)").find(body)?.groupValues?.get(1)
+                        ?: Regex("(?i)<link[^>]+rel=[\"']canonical[\"'][^>]+href=[\"']([^\"']+)").find(body)?.groupValues?.get(1)
+                            ?.takeIf { c -> runCatching { !URL(c).host.contains("google.") }.getOrDefault(false) }
+                        ?: Regex("(?i)<a[^>]+href=[\"'](https?://[^\"']+)").findAll(body).map { m -> m.groupValues[1] }
+                            .firstOrNull { c -> runCatching { URL(c).host.let { h -> !h.contains("google.") && !h.contains("gstatic") } }.getOrDefault(false) }
+                    if (next == null) return@withContext current
+                    current = org.jsoup.parser.Parser.unescapeEntities(next.trim(), false)
+                }
+            } catch (e: Exception) {
+                return@withContext current
+            } finally {
+                conn.disconnect()
+            }
+        }
+        current
+    }
+
+    private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
     private fun download(url: String, maxBytes: Int = 4 * 1024 * 1024): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
