@@ -37,6 +37,8 @@ enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), NU
 fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      Box(Modifier.fillMaxSize()) {
+        VineBorder(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
                 when (tab) {
@@ -49,6 +51,7 @@ fun KvetinkaApp(repo: Repository) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
             BottomTabs(tab) { tab = it }
         }
+      }
     }
 }
 

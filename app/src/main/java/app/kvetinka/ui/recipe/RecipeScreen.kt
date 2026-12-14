@@ -82,6 +82,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     // A themed Surface gives every Text the right on-background colour. Without it, text
     // fell back to black and was unreadable on the dark window in dark mode.
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+    Box(Modifier.fillMaxSize()) {
+    app.kvetinka.ui.VineBorder(Modifier.fillMaxSize(), subtle = true)
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         // Faded orb behind the recipe.
         Image(
@@ -126,6 +128,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
             }
             RunningTimersBar()
         }
+    }
     }
     }
     if (showSheet) ShareRecipeSheet(s, repo) { showSheet = false }
