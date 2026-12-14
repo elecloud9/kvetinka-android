@@ -20,6 +20,13 @@ interface SaveDao {
     @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' ORDER BY createdAt DESC")
     fun activeSaves(): Flow<List<SavedItem>>
 
+    /** Saves in one category; null id means Uncategorized. */
+    @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' AND ((:categoryId IS NULL AND categoryId IS NULL) OR categoryId = :categoryId) ORDER BY pinned DESC, createdAt DESC")
+    fun inCategory(categoryId: Long?): Flow<List<SavedItem>>
+
+    @Query("SELECT COUNT(*) FROM saves WHERE status != 'ARCHIVED' AND categoryId IS NULL")
+    fun uncategorizedCount(): Flow<Int>
+
     @Query("SELECT * FROM saves WHERE id = :id")
     fun byId(id: Long): Flow<SavedItem?>
 
