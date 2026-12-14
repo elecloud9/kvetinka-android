@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -131,27 +132,26 @@ fun RunningTimersBar(modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(250) } }
     val pager = androidx.compose.foundation.pager.rememberPagerState { KitchenTimers.running.size }
-    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         if (timers.size > 1) {
             TextButton(
                 onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
                 enabled = pager.currentPage > 0,
-            ) { Text("‹", fontSize = 34.sp) }
+            ) { Text("‹", fontSize = 26.sp) }
         }
-        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 10.dp) { page ->
+        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 8.dp) { page ->
             val t = timers.getOrNull(page) ?: return@HorizontalPager
-            Surface(
-                onClick = { KitchenTimers.cancel(context, t) },
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
+            // Compact: just the egg in its ring (red for long timers, with the time under it).
+            Row(
+                Modifier.fillMaxWidth().clickable { KitchenTimers.cancel(context, t) },
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    TimerFace(t, now)
-                    Text(t.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, textAlign = TextAlign.Center)
+                CompactTimerFace(t, now)
+                if (timers.size > 1) {
                     Text(
-                        (if (timers.size > 1) "${page + 1} / ${timers.size}  ·  " else "") + "tap to stop",
-                        style = MaterialTheme.typography.labelSmall,
+                        "  ${page + 1}/${timers.size}",
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -161,8 +161,33 @@ fun RunningTimersBar(modifier: Modifier = Modifier) {
             TextButton(
                 onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(timers.lastIndex)) } },
                 enabled = pager.currentPage < timers.lastIndex,
-            ) { Text("›", fontSize = 34.sp) }
+            ) { Text("›", fontSize = 26.sp) }
         }
+    }
+}
+
+/** Egg in a progress ring; long timers get a red ring and the time underneath. Tap to stop. */
+@Composable
+private fun CompactTimerFace(t: KitchenTimer, now: Long) {
+    val left = t.remainingSeconds(now)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(44.dp)) {
+            CircularProgressIndicator(
+                progress = { left / t.totalSeconds.toFloat() },
+                modifier = Modifier.size(44.dp),
+                strokeWidth = 4.dp,
+                color = if (t.isShort) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+            Text("🥚", fontSize = 18.sp)
+        }
+        Text(
+            KitchenTimers.format(left),
+            style = MaterialTheme.typography.labelLarge,
+            fontFamily = if (t.isShort) null else FontFamily.Monospace,
+            fontWeight = FontWeight.Bold,
+            color = if (t.isShort) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.secondary,
+        )
     }
 }
 

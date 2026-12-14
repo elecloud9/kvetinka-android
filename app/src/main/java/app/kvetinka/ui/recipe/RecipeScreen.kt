@@ -78,6 +78,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
     var editSource by remember { mutableStateOf(false) }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val ctx = LocalContext.current
     var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
     val scope = rememberCoroutineScope()
@@ -114,54 +115,46 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) { Text("⤴  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
             }
+            // Header shrinks while you read: the chip rows fold away once you scroll.
+            val collapsed = mode == Mode.RECIPE &&
+                (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)
             Text(
                 s.title,
-                style = MaterialTheme.typography.displaySmall,
+                style = if (collapsed) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                maxLines = if (collapsed) 1 else 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             )
-            // "Recipe by … · site": tap to correct or fill in who published it.
-            TextButton(onClick = { editSource = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    app.kvetinka.extract.Attribution.line(s.author, s.sourceName) ?: "+ Add who published this",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            listOfNotNull(s.servings, s.sharedBy?.let { "Shared by $it" }).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
-                Text(it, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                FilterChip(selected = mode == Mode.RECIPE, onClick = { mode = Mode.RECIPE }, label = { Text("Recipe") })
-                if (steps.isNotEmpty()) {
-                    FilterChip(selected = mode == Mode.COOK, onClick = { mode = Mode.COOK }, label = { Text("Cook step by step") })
-                }
-                if (s.screenshotPath != null) {
-                    FilterChip(selected = false, onClick = { showShot = true }, label = { Text("🖼 Original") })
-                }
-            }
-            // Units: as written, metric (grams and ml) or imperial (cups and ounces).
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            ) {
-                app.kvetinka.units.UnitSystem.entries.forEach { u ->
-                    FilterChip(
-                        selected = units == u,
-                        onClick = { units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) },
-                        label = { Text(u.label, style = MaterialTheme.typography.labelLarge) },
-                    )
+            androidx.compose.animation.AnimatedVisibility(visible = !collapsed) {
+                // Mode and units in one swipeable row to save space.
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChip(selected = mode == Mode.RECIPE, onClick = { mode = Mode.RECIPE }, label = { Text("Recipe") })
+                    if (steps.isNotEmpty()) {
+                        FilterChip(selected = mode == Mode.COOK, onClick = { mode = Mode.COOK }, label = { Text("Cook step by step") })
+                    }
+                    if (s.screenshotPath != null) {
+                        FilterChip(selected = false, onClick = { showShot = true }, label = { Text("🖼 Original") })
+                    }
+                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    app.kvetinka.units.UnitSystem.entries.forEach { u ->
+                        FilterChip(
+                            selected = units == u,
+                            onClick = { units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) },
+                            label = { Text(u.label) },
+                        )
+                    }
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
-                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, onShowShot = { showShot = true })
+                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, listState, onShowShot = { showShot = true })
                     Mode.COOK -> CookBody(repo, s, steps)
                 }
             }
@@ -171,7 +164,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     }
     }
     }
-    if (showSheet) ShareRecipeSheet(s, repo, onDelete = { askDelete = true }) { showSheet = false }
+    if (showSheet) ShareRecipeSheet(s, repo, onDelete = { askDelete = true }, onEditSource = { editSource = true }) { showSheet = false }
     if (askDelete) {
         app.kvetinka.ui.ConfirmDeleteDialog(s.title, onDismiss = { askDelete = false }, onConfirm = {
             askDelete = false
@@ -190,10 +183,9 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
 }
 
 @Composable
-private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, onShowShot: () -> Unit) {
+private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, list: androidx.compose.foundation.lazy.LazyListState, onShowShot: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val list = androidx.compose.foundation.lazy.rememberLazyListState()
     // Index of the "Method" heading, so a long ingredient list never hides the method.
     val methodIndex = if (ingredients.isNotEmpty()) ingredients.size + 1 else 0
     Box(Modifier.fillMaxSize()) {
