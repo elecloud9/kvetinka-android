@@ -1,0 +1,15 @@
+<resources>
+    <!-- Launch screen (Android 12+): the Kvetinka orb, as on the Figma launch frame. -->
+    <style name="Theme.Kvetinka" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#0D131F</item>
+        <item name="android:windowSplashScreenBackground">#0D131F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+    <style name="Theme.Kvetinka.Sheet" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+</resources>

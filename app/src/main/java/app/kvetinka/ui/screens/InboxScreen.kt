@@ -29,6 +29,8 @@ import app.kvetinka.sharing.ShareRecipeSheet
 import app.kvetinka.ui.Eyebrow
 import app.kvetinka.ui.KCard
 import app.kvetinka.ui.ScreenHeader
+import app.kvetinka.ui.SunflowerArt
+import androidx.compose.foundation.layout.height
 
 private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("Favorites"), TO_TRY("To try"), TRIED("Tried") }
 
@@ -74,6 +76,7 @@ fun InboxScreen(repo: Repository) {
         }
         item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
         if (shown.isEmpty()) {
+            item { SunflowerArt(Modifier.fillMaxWidth().height(180.dp)) }
             item {
                 Text(
                     "Nothing here yet. Tap Share › Save to Kvetinka in Chrome, Facebook or Instagram to save your first recipe.",

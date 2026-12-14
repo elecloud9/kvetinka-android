@@ -52,11 +52,21 @@ val LocalTweakColors = staticCompositionLocalOf {
     TweakColors(K.SlovakRed, K.LightTweakBg, K.SlovakRed)
 }
 
+/** True when the app is currently drawn dark (follows the in-app setting, not only the phone). */
+val LocalIsDark = staticCompositionLocalOf { false }
+
 @Composable
-fun KvetinkaTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun KvetinkaTheme(
+    darkTheme: Boolean = when (ThemePrefs.mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    },
+    content: @Composable () -> Unit,
+) {
     val tweak = if (darkTheme) TweakColors(K.DarkRed, K.DarkTweakBg, K.DarkRed)
     else TweakColors(K.SlovakRed, K.LightTweakBg, K.SlovakRed)
-    androidx.compose.runtime.CompositionLocalProvider(LocalTweakColors provides tweak) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalTweakColors provides tweak, LocalIsDark provides darkTheme) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,
             typography = KvetinkaTypography,

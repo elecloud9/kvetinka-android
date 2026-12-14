@@ -1,6 +1,10 @@
 package app.kvetinka
 
+import android.graphics.Color
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.DisposableEffect
+import app.kvetinka.ui.theme.LocalIsDark
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -13,7 +17,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repo = (application as KvetinkaApplication).repository
         setContent {
-            KvetinkaTheme { KvetinkaApp(repo) }
+            KvetinkaTheme {
+                // Status and navigation bar icons follow the in-app theme, not just the phone's.
+                val dark = LocalIsDark.current
+                DisposableEffect(dark) {
+                    enableEdgeToEdge(
+                        statusBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                            else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                        navigationBarStyle = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+                            else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                    )
+                    onDispose { }
+                }
+                KvetinkaApp(repo)
+            }
         }
     }
 }

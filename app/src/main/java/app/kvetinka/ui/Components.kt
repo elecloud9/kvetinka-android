@@ -1,7 +1,9 @@
 package app.kvetinka.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,11 +32,15 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null) {
-    Column(Modifier.padding(bottom = 12.dp)) {
-        Eyebrow(eyebrow)
-        Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
-        if (subtitle != null) {
-            Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(Modifier.fillMaxWidth()) {
+        // Sunflower drawing tucked into the top-right corner, as on the Figma screens.
+        SunflowerArt(Modifier.align(Alignment.TopEnd).size(width = 136.dp, height = 109.dp))
+        Column(Modifier.padding(bottom = 12.dp)) {
+            Eyebrow(eyebrow)
+            Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

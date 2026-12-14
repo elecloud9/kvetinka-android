@@ -29,6 +29,7 @@ import app.kvetinka.data.Repository
 import app.kvetinka.ui.screens.CategoriesScreen
 import app.kvetinka.ui.screens.InboxScreen
 import app.kvetinka.ui.screens.PlaceholderScreen
+import app.kvetinka.ui.screens.SettingsScreen
 
 enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), NUTRITION("Nutrition"), SETTINGS("Settings") }
 
@@ -42,7 +43,7 @@ fun KvetinkaApp(repo: Repository) {
                     Tab.INBOX -> InboxScreen(repo)
                     Tab.CATEGORIES -> CategoriesScreen(repo)
                     Tab.NUTRITION -> PlaceholderScreen("Your recipe library", "Nutrition", "Calories and protein for recipes you tick. Coming soon.")
-                    Tab.SETTINGS -> PlaceholderScreen("Settings", "Settings", "Backup and restore, language, AI helper and About. Coming soon.")
+                    Tab.SETTINGS -> SettingsScreen()
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
