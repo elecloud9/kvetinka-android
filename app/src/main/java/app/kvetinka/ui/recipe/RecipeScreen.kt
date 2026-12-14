@@ -272,21 +272,13 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     if (s.screenshotPath != null) {
                         FilterChip(selected = false, onClick = { showShot = true }, label = { Text("🖼 Original") })
                     }
-                    Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    app.kvetinka.units.UnitSystem.entries.forEach { u ->
-                        FilterChip(
-                            selected = units == u,
-                            onClick = { units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) },
-                            label = { Text(u.label) },
-                        )
-                    }
                 }
             }
             }
             androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
-                    Mode.RECIPE -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true }) }
+                    Mode.RECIPE -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true }, units = units, onUnits = { u -> units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) }) }
                     Mode.COOK -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { CookBody(repo, s, steps, cookIndex, onIndex = { cookIndex = it }, onFinish = { finishing = true }) }
                 }
             }
@@ -328,7 +320,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
 }
 
 @Composable
-private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, list: androidx.compose.foundation.lazy.LazyListState, factor: Double, onFactor: (Double) -> Unit, onShowShot: () -> Unit) {
+private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, list: androidx.compose.foundation.lazy.LazyListState, factor: Double, onFactor: (Double) -> Unit, onShowShot: () -> Unit, units: app.kvetinka.units.UnitSystem, onUnits: (app.kvetinka.units.UnitSystem) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Index of the "Method" heading, so a long ingredient list never hides the method.
@@ -364,8 +356,7 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
         }
         if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
-            item { app.kvetinka.translate.TranslateRow() }
-            item { ScaleRow(s, factor, onFactor, onCustom = { customScale = true }, onCopy = { copying = true }, editMode = editMode, onEdit = { editMode = !editMode }) }
+            item { RecipeControls(s, units, onUnits, factor, onFactor, onCustom = { customScale = true }, editMode = editMode, onEdit = { editMode = !editMode }, onCopy = { copying = true }) }
         }
         if (ingredients.isNotEmpty()) {
             item { SectionTitle("🧂  Ingredients") }

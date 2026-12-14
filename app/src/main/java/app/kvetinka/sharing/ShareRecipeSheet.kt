@@ -2,6 +2,7 @@ package app.kvetinka.sharing
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -40,9 +41,10 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? 
         onDismiss()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Open fully and scroll, so the last options (Move, Who published, Delete) are never cut off.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
-            Modifier.padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(save.title, style = MaterialTheme.typography.headlineSmall)
