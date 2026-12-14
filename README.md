@@ -36,6 +36,17 @@ This is the first scaffold:
    Anyone in the family can add recipes. Your own tweaks, notes and voice memos stay private.
    Drive backup can use the same connection.
 
+### Next up (requested)
+
+- **Camera:** photograph a cookbook page or handwritten recipe and extract it with on-device text
+  recognition, or snap the finished food as a photo or idea.
+- **Favorites and pinned:** a star on every save, plus pinning regular recipes to the top of the
+  Inbox. Link-only placeholder saves will be renamed "For later" so "Pinned" means regulars.
+- **Save calendar:** scroll a calendar to a day and see everything saved then, screenshots
+  included. Every save already records its date and time.
+- **Interesting:** an "Interesting" category for curious saves, also shown as a section inside
+  each category.
+
 ## Sharing a recipe with family
 
 Tap a save in the Inbox to share it (this button moves to the recipe screen once that's built):
