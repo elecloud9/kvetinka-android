@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 
 private const val PHOTOS = -2L
 private const val NOTES = -3L
+private const val SOURDOUGH = -4L
 private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
@@ -46,6 +47,11 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
     if (current == PHOTOS) {
         BackHandler { open = null }
         PhotosScreen(repo) { open = null }
+        return
+    }
+    if (current == SOURDOUGH) {
+        BackHandler { open = null }
+        app.kvetinka.sourdough.SourdoughScreen(repo) { open = null }
         return
     }
     if (current == NOTES) {
@@ -97,6 +103,7 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
             }
         }
         item { KCard("📷  Photos", "Every food photo, scan and screenshot", "${photoCount}  ›", onClick = { open = PHOTOS }) }
+        item { KCard("🫙  Sourdough", "Starter feeding, and a timed bake with stretch and folds", "›", onClick = { open = SOURDOUGH }) }
         item { KCard("📝  Notes", "All your cooking notes, typed and voice", "${noteCount}  ›", onClick = { open = NOTES }) }
         items(cats, key = { it.id }) { c ->
             KCard(categoryIcon(c.name) + "  " + c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })

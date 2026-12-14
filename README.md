@@ -24,6 +24,8 @@ This is the first scaffold:
 
 ## Roadmap
 
+- **Sourdough (v0.1.8):** starter feeding log with ratio, peak timer and feed-me reminder; a guided bake with a timer for every stage, a stretch-and-fold counter, and planning backwards from when you want bread.
+
 1. Recipe screen (04) with tweaks, notes, photos and "+ To buy"
 2. Extraction: ~~schema.org JSON-LD~~ (done), then Gemini (cloud, or on-device on supported phones), then ML Kit OCR for screenshots and cookbooks, plus a review screen to correct results before saving
 3. Cooking mode (05, 06) with stages and timers
