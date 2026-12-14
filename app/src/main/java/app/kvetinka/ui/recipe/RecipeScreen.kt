@@ -101,6 +101,21 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     var cookIndex by rememberSaveable { mutableIntStateOf(0) }
     // How much to make: 0.5 = half, 2 = double. Only changes what you see until you make a copy.
     var factor by rememberSaveable { mutableStateOf(1.0) }
+    // 🌐 Translation of the open recipe (on the phone, ML Kit).
+    var translateTo by rememberSaveable { mutableStateOf<String?>(null) }
+    var trState by remember { mutableStateOf(app.kvetinka.translate.TranslationState()) }
+    val trCtx = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(translateTo, ingredients, steps) {
+        val target = translateTo?.let { app.kvetinka.translate.Lang.valueOf(it) }
+        if (target == null) { trState = app.kvetinka.translate.TranslationState(); return@LaunchedEffect }
+        trState = trState.copy(target = target, busy = true, error = null)
+        val lines = ingredients.map { it.tweakText ?: it.originalText } + steps.map { it.tweakText ?: it.originalText }
+        trState = runCatching { app.kvetinka.translate.RecipeTranslator.translate(trCtx, lines, target) }.fold(
+            onSuccess = { (map, from) -> app.kvetinka.translate.TranslationState(target, map, from) },
+            onFailure = { app.kvetinka.translate.TranslationState(target, error = it.message ?: "no connection") },
+        )
+    }
+    val translation = trState.copy(set = { l -> translateTo = l?.name })
     // Finishing cooking: mark it Tried, and offer a "photo finish" of the dish.
     var finishing by remember { mutableStateOf(false) }
     val finishCtx = LocalContext.current
@@ -258,8 +273,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
-                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true })
-                    Mode.COOK -> CookBody(repo, s, steps, cookIndex, onIndex = { cookIndex = it }, onFinish = { finishing = true })
+                    Mode.RECIPE -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true }) }
+                    Mode.COOK -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { CookBody(repo, s, steps, cookIndex, onIndex = { cookIndex = it }, onFinish = { finishing = true }) }
                 }
             }
             }
@@ -336,6 +351,7 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
         }
         if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
+            item { app.kvetinka.translate.TranslateRow() }
             item { ScaleRow(s, factor, onFactor, onCustom = { customScale = true }, onCopy = { copying = true }, editMode = editMode, onEdit = { editMode = !editMode }) }
         }
         if (ingredients.isNotEmpty()) {
@@ -362,7 +378,10 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                     Modifier.combinedClickable(onClick = { if (editMode || (st.tweakText == null && app.kvetinka.extract.OcrSanity.looksWrong(st.originalText))) changing = LineEdit.OfStep(st) }, onLongClick = { changing = LineEdit.OfStep(st) }),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text((if (editMode) "✎ " else "") + "${i + 1}.  ${app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
+                    val trs = app.kvetinka.translate.LocalTranslation.current
+                    val stText = st.tweakText ?: st.originalText
+                    Text((if (editMode) "✎ " else "") + "${i + 1}.  ${app.kvetinka.units.stepIn(trs.tr(stText), app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
+                    if (trs.isTranslated(stText) && st.tweakText == null) Text(stText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (st.tweakText == null && app.kvetinka.extract.OcrSanity.looksWrong(st.originalText)) LooksWrong()
                     if (st.tweakText != null) {
                         Text("Original: ${st.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -430,7 +449,7 @@ private fun IngredientLine(ing: Ingredient, factor: Double = 1.0, editMode: Bool
     val units = app.kvetinka.units.LocalUnitSystem.current
     val tc = LocalTweakColors.current
     if (ing.tweakText == null) {
-        val shown = app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(ing.originalText, factor), units)
+        val shown = app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(app.kvetinka.translate.LocalTranslation.current.tr(ing.originalText), factor), units)
         val odd = app.kvetinka.extract.OcrSanity.looksWrong(ing.originalText)
         Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (editMode || odd) onEdit() }, onLongClick = onEdit)) {
             Text((if (editMode) "✎  " else "•  ") + shown, style = MaterialTheme.typography.bodyLarge)
@@ -444,7 +463,7 @@ private fun IngredientLine(ing: Ingredient, factor: Double = 1.0, editMode: Bool
             modifier = Modifier.combinedClickable(onClick = { if (editMode) onEdit() }, onLongClick = onEdit)) {
             Column(Modifier.padding(10.dp).fillMaxWidth()) {
                 Text("MY CHANGE", style = MaterialTheme.typography.labelSmall, color = tc.text)
-                Text(app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(ing.tweakText, factor), units), style = MaterialTheme.typography.titleMedium, color = tc.text)
+                Text(app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(app.kvetinka.translate.LocalTranslation.current.tr(ing.tweakText), factor), units), style = MaterialTheme.typography.titleMedium, color = tc.text)
                 Text("Original: ${ing.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -476,7 +495,7 @@ private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>, index: I
                 Eyebrow("Step ${i + 1} of ${steps.size}  ·  ${stageLabel(st.stage)}")
                 if (st.title.isNotBlank()) Text(st.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Text(
-                    app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current),
+                    app.kvetinka.units.stepIn(app.kvetinka.translate.LocalTranslation.current.tr(st.tweakText ?: st.originalText), app.kvetinka.units.LocalUnitSystem.current),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(vertical = 14.dp),
@@ -496,7 +515,7 @@ private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>, index: I
         }
         steps.getOrNull(i + 1)?.let { next ->
             Text(
-                "Up next: " + (next.tweakText ?: next.originalText),
+                "Up next: " + app.kvetinka.translate.LocalTranslation.current.tr(next.tweakText ?: next.originalText),
                 textAlign = TextAlign.Center, color = UpNextPink(),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,

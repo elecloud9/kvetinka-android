@@ -11,6 +11,8 @@ coroutines = "1.9.0"
 junit = "4.13.2"
 jsoup = "1.18.3"
 mlkitText = "16.0.1"
+mlkitTranslate = "17.0.3"
+mlkitLanguageId = "17.0.6"
 orgJson = "20240303"
 biometric = "1.1.0"
 fragment = "1.8.5"
@@ -33,6 +35,8 @@ junit = { module = "junit:junit", version.ref = "junit" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 # On-device text recognition (Latin script, model bundled in the app, works offline).
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
+mlkit-language-id = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguageId" }
 # Android ships org.json; unit tests on the JVM need the real implementation.
 org-json = { module = "org.json:json", version.ref = "orgJson" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
