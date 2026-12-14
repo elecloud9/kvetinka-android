@@ -31,6 +31,12 @@ object VideoRecipe {
             (h.endsWith("facebook.com") && (path.contains("/reel") || path.contains("/videos") || path.startsWith("/watch"))) || h == "fb.watch"
     }
 
+    /** youtu.be/ID and /shorts/ID as a normal watch link, which Gemini can open. */
+    internal fun watchUrl(url: String): String {
+        val id = Regex("(?:youtu\\.be/|/shorts/|/live/|[?&]v=)([A-Za-z0-9_-]{11})").find(url)?.groupValues?.get(1) ?: return url
+        return "https://www.youtube.com/watch?v=$id"
+    }
+
     fun siteName(url: String): String = host(url).let {
         when {
             it.contains("youtu") -> "YouTube"
@@ -89,7 +95,7 @@ object VideoRecipe {
 
     suspend fun extract(context: Context, url: String): Outcome = withContext(Dispatchers.IO) {
         val site = siteName(url)
-        val page = runCatching { readPage(url) }.getOrNull()
+        val page = runCatching { readPage(if (isYouTube(url)) watchUrl(url) else url) }.getOrNull()
         val title = page?.title?.removeSuffix(" - YouTube")?.trim()?.takeIf { it.isNotBlank() } ?: "$site video"
 
         // 1. Written in the caption or description.
@@ -111,7 +117,7 @@ object VideoRecipe {
         if (!isYouTube(url) && context2 == null) {
             return@withContext Outcome.NotFound("$site didn't let Kvetinka open this video. Screenshot the recipe and share the screenshots instead.")
         }
-        val text = runCatching { Gemini.recipeFromVideo(prefs, if (isYouTube(url)) url else null, context2) }
+        val text = runCatching { Gemini.recipeFromVideo(prefs, if (isYouTube(url)) watchUrl(url) else null, context2) }
             .getOrElse { return@withContext Outcome.NotFound("Couldn't read the video: ${it.message}. The link is saved to your Inbox.") }
         if (text.isBlank() || text.startsWith("NO RECIPE")) {
             return@withContext Outcome.NotFound("Gemini didn't find a recipe in this video. The link is saved to your Inbox.")
