@@ -132,6 +132,15 @@ fun SettingsScreen() {
         item { Eyebrow("Updates", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.update.UpdateCard() }
 
+        item { Eyebrow("Help", Modifier.padding(top = 8.dp)) }
+        item {
+            var tour by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            app.kvetinka.ui.KCard("Show the tour again", "Where to tap to save, organise, cook and set timers.", onClick = {
+                app.kvetinka.ui.Onboarding.resetTips(context); tour = true
+            })
+            if (tour) app.kvetinka.ui.OnboardingTour { app.kvetinka.ui.Onboarding.markSeen(context); tour = false }
+        }
+
         item { Eyebrow("Coming soon", Modifier.padding(top = 8.dp)) }
         item { KCard("Backup and restore", "One file you can email or keep on Drive") }
         item { KCard("AI helper", "Gemini key, or on-device AI on supported phones") }

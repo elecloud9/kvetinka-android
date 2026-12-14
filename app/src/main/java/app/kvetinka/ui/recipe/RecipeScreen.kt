@@ -86,12 +86,16 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
     var editSource by remember { mutableStateOf(false) }
+    var organising by remember { mutableStateOf(false) }
     var naming by rememberSaveable { mutableStateOf(askName) }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val ctx = LocalContext.current
     var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(saveId) { repo.saves.markOpened(saveId) }
+    val ctx0 = LocalContext.current
+    var recipeTip by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { recipeTip = app.kvetinka.ui.Onboarding.firstTime(ctx0, "recipe_open") }
 
     val s = save ?: return
     // A themed Surface gives every Text the right on-background colour. Without it, text
@@ -124,6 +128,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) { Text("⤴  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
             }
+            if (recipeTip) app.kvetinka.ui.TipCard("Tap the name to rename it. Press and hold a line to fix it. Share · Pin has Organise and Delete.") { recipeTip = false }
             // Header shrinks while you read: the chip rows fold away once you scroll.
             val collapsed = mode == Mode.RECIPE &&
                 (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)
@@ -174,13 +179,13 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     }
     }
     }
-    if (showSheet) ShareRecipeSheet(s, repo, onDelete = { askDelete = true }, onEditSource = { editSource = true }) { showSheet = false }
+    if (showSheet) ShareRecipeSheet(s, repo, onDelete = { askDelete = true }, onEditSource = { editSource = true }, onOrganise = { organising = true }) { showSheet = false }
     if (askDelete) {
         app.kvetinka.ui.ConfirmDeleteDialog(s.title, onDismiss = { askDelete = false }, onConfirm = {
             askDelete = false
             // Undo is offered back in the Inbox, then the photos and files are removed.
             scope.launch {
-                app.kvetinka.ui.PendingDelete.current = repo.delete(s.id)
+                app.kvetinka.ui.PendingDelete.current = listOfNotNull(repo.delete(s.id))
                 onClose()
             }
         })
@@ -189,6 +194,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
         naming = false
         if (name != null) scope.launch { repo.rename(s.id, name) }
     }
+    if (organising) app.kvetinka.ui.OrganizeSheet(repo, listOf(s.id)) { organising = false }
     if (editSource) SourceDialog(s.author, s.sourceName, onDismiss = { editSource = false }) { a, site ->
         editSource = false
         scope.launch { repo.setSource(s.id, a, site) }

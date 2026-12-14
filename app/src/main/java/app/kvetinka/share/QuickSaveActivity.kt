@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -64,10 +66,12 @@ class QuickSaveActivity : ComponentActivity() {
         setContent {
             KvetinkaTheme {
                 var naming by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Pair<Long, String>?>(null) }
+                val cats by repo.categories.all().collectAsStateWithLifecycle(initialValue = emptyList())
                 if (naming == null) QuickSaveSheet(
                     shared = shared,
+                    categories = cats,
                     onDismiss = { finish() },
-                    onSave = { kind ->
+                    onSave = { kind, pickedCategory, toTry ->
                         lifecycleScope.launch {
                             // Same page shared again: open or fill in the earlier save, never a duplicate.
                             val existing = if (shared.image == null && shared.url != null)
@@ -94,6 +98,13 @@ class QuickSaveActivity : ComponentActivity() {
                                 }
                             }
                             Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
+                            // Category and To try picked in the sheet win over Kvetinka's guess.
+                            lastId?.let { newId ->
+                                withContext(Dispatchers.IO) {
+                                    if (pickedCategory != null) repo.saves.setCategory(listOf(newId), pickedCategory)
+                                    if (toTry) repo.saves.setStatus(listOf(newId), app.kvetinka.data.SaveStatus.TO_TRY)
+                                }
+                            }
                             // Ask for the name straight away, pre-filled with what Kvetinka found.
                             val id = lastId
                             val save = id?.let { withContext(Dispatchers.IO) { repo.saves.get(it) } }
@@ -172,7 +183,14 @@ class QuickSaveActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuickSaveSheet(shared: QuickSaveActivity.Shared, onDismiss: () -> Unit, onSave: (SaveKind) -> Unit) {
+private fun QuickSaveSheet(
+    shared: QuickSaveActivity.Shared,
+    categories: List<app.kvetinka.data.Category>,
+    onDismiss: () -> Unit,
+    onSave: (SaveKind, Long?, Boolean) -> Unit,
+) {
+    var categoryId by remember { mutableStateOf<Long?>(null) }
+    var toTry by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var choice by remember { mutableStateOf(if (shared.image != null) SaveKind.SCREENSHOT else SaveKind.PIN) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -197,8 +215,23 @@ private fun QuickSaveSheet(shared: QuickSaveActivity.Shared, onDismiss: () -> Un
             Option("03", "Extract recipe", "Try to save ingredients and method from the page.", choice == SaveKind.RECIPE) { choice = SaveKind.RECIPE }
             Option("04", "Save screenshot as idea", "Choose a category for the screenshot.", choice == SaveKind.IDEA) { choice = SaveKind.IDEA }
 
+            // Optional: file it straight away.
+            Eyebrow("Category (optional)", Modifier.padding(top = 4.dp))
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.FilterChip(selected = toTry, onClick = { toTry = !toTry }, label = { Text("To try") })
+                categories.forEach { c ->
+                    androidx.compose.material3.FilterChip(
+                        selected = categoryId == c.id,
+                        onClick = { categoryId = if (categoryId == c.id) null else c.id },
+                        label = { Text(c.name) },
+                    )
+                }
+            }
             Button(
-                onClick = { onSave(choice) },
+                onClick = { onSave(choice, categoryId, toTry) },
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 4.dp),
             ) { Text("Save to inbox", style = MaterialTheme.typography.titleMedium) }

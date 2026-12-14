@@ -20,7 +20,7 @@ import app.kvetinka.data.Repository
  * from the full-screen recipe still shows Undo when you land back in the Inbox.
  */
 object PendingDelete {
-    var current by mutableStateOf<Repository.DeletedSave?>(null)
+    var current by mutableStateOf<List<Repository.DeletedSave>?>(null)
 }
 
 /** Shows "Deleted · Undo" for the pending delete, and removes its files once Undo has passed. */
@@ -29,14 +29,15 @@ fun UndoDeleteSnackbar(repo: Repository, host: SnackbarHostState) {
     val context = LocalContext.current
     val pending = PendingDelete.current
     LaunchedEffect(pending) {
-        val d = pending ?: return@LaunchedEffect
+        val d = pending?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
         var undone = false
         try {
-            val result = host.showSnackbar("Deleted \"${d.save.title}\"", actionLabel = "Undo", duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) { repo.restore(d); undone = true }
+            val what = if (d.size == 1) "\"${d[0].save.title}\"" else "${d.size} saves"
+            val result = host.showSnackbar("Deleted $what", actionLabel = "Undo", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) { d.forEach { repo.restore(it) }; undone = true }
         } finally {
             // Also runs when a second delete replaces this one, so no files are left behind.
-            if (!undone) repo.purgeFiles(context, d)
+            if (!undone) d.forEach { repo.purgeFiles(context, it) }
         }
         if (PendingDelete.current === d) PendingDelete.current = null
     }

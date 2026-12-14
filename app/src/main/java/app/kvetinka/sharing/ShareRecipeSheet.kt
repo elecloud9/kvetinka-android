@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 /** Share one recipe with family: as a WhatsApp-friendly message, or as a Kvetinka file. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? = null, onEditSource: (() -> Unit)? = null, onDismiss: () -> Unit) {
+fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? = null, onEditSource: (() -> Unit)? = null, onOrganise: (() -> Unit)? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sharer = RecipeSharer(context, repo)
@@ -70,6 +70,9 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? 
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onOrganise != null) {
+                KCard("🗂  Move · mark", "Category, To try, Tried or Favourite.", onClick = { onDismiss(); onOrganise() })
+            }
             if (onEditSource != null) {
                 KCard(
                     "✎  Who published this",

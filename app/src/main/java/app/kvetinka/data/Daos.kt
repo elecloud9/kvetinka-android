@@ -34,6 +34,10 @@ interface SaveDao {
     @Query("UPDATE saves SET lastOpenedAt = :at WHERE id = :id") suspend fun markOpened(id: Long, at: Long = System.currentTimeMillis())
     @Query("UPDATE saves SET favorite = :favorite WHERE id = :id") suspend fun setFavorite(id: Long, favorite: Boolean)
     @Query("UPDATE saves SET pinned = :pinned WHERE id = :id") suspend fun setPinned(id: Long, pinned: Boolean)
+    @Query("UPDATE saves SET status = :status WHERE id IN (:ids)") suspend fun setStatus(ids: List<Long>, status: SaveStatus)
+    @Query("UPDATE saves SET categoryId = :categoryId WHERE id IN (:ids)") suspend fun setCategory(ids: List<Long>, categoryId: Long?)
+    @Query("UPDATE saves SET favorite = :favorite WHERE id IN (:ids)") suspend fun setFavoriteMany(ids: List<Long>, favorite: Boolean)
+    @Query("SELECT * FROM saves WHERE id IN (:ids)") fun byIds(ids: List<Long>): Flow<List<SavedItem>>
 
     @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' ORDER BY createdAt DESC")
     fun activeSaves(): Flow<List<SavedItem>>

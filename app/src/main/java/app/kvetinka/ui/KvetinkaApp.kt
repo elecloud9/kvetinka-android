@@ -36,6 +36,13 @@ enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), NU
 @Composable
 fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
+    androidx.compose.runtime.LaunchedEffect(tab) { Selection.clear() }
+    // First run: a short tour of where to tap.
+    var touring by rememberSaveable { mutableStateOf(!Onboarding.seen(androidx.compose.ui.platform.LocalContext.current)) }
+    if (touring) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        OnboardingTour { Onboarding.markSeen(ctx); touring = false }
+    }
     val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     UndoDeleteSnackbar(repo, snackbar)
     // Automatic update check (at most twice a day); "Update" jumps to Settings.
@@ -65,6 +72,14 @@ fun KvetinkaApp(repo: Repository) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
             BottomTabs(tab) { tab = it }
         }
+        // Press-and-hold selection: organise several saves at once.
+        var organising by androidx.compose.runtime.remember { mutableStateOf<List<Long>?>(null) }
+        SelectionBar(
+            onOrganise = { organising = Selection.ids.toList() },
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 70.dp),
+        )
+        organising?.let { OrganizeSheet(repo, it) { organising = null } }
+        androidx.activity.compose.BackHandler(enabled = Selection.active) { Selection.clear() }
         androidx.compose.material3.SnackbarHost(
             snackbar,
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp),

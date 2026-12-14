@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -45,6 +46,10 @@ fun InboxScreen(repo: Repository) {
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     val context = androidx.compose.ui.platform.LocalContext.current
     var filter by rememberSaveable { mutableStateOf(InboxFilter.INBOX) }
+    var showTip by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(saves.isNotEmpty()) {
+        if (saves.isNotEmpty() && app.kvetinka.ui.Onboarding.firstTime(context, "hold_to_organise")) showTip = true
+    }
     // Until the recipe screen (04) exists, tapping a save opens its Share options.
     var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
     saves.firstOrNull { it.id == sharing }?.let { ShareRecipeSheet(it, repo) { sharing = null } }
@@ -66,6 +71,9 @@ fun InboxScreen(repo: Repository) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
+        if (showTip && saves.isNotEmpty()) {
+            item { app.kvetinka.ui.TipCard("Press and hold a save to move it to a category, mark it To try, or delete it.") { showTip = false } }
+        }
         item {
             // Scrolls sideways instead of squeezing the last chip when text is large.
             Row(
@@ -106,25 +114,24 @@ fun InboxScreen(repo: Repository) {
 @Composable
 internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var askDelete by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val selecting = app.kvetinka.ui.Selection.active
+    val selected = save.id in app.kvetinka.ui.Selection.ids
     KCard(
-        save.title,
+        (if (selecting) (if (selected) "☑  " else "☐  ") else "") + save.title,
         subtitleOf(save),
         tagOf(save.kind),
-        onClick = onOpen,
+        // While selecting, a tap adds or removes the save; otherwise it opens it.
+        onClick = { if (selecting) app.kvetinka.ui.Selection.toggle(save.id) else onOpen() },
         trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
-        // Press and hold a save to delete it.
-        onLongClick = { askDelete = true },
+        // Press and hold to select it (then tap others) and move, mark or delete.
+        onLongClick = { app.kvetinka.ui.Selection.toggle(save.id) },
     )
-    if (askDelete) {
-        app.kvetinka.ui.ConfirmDeleteDialog(save.title, onDismiss = { askDelete = false }, onConfirm = {
-            askDelete = false
-            scope.launch { app.kvetinka.ui.PendingDelete.current = repo.delete(save.id) }
-        })
-    }
 }
 
-internal fun subtitleOf(s: SavedItem) = listOfNotNull(s.sourceName, s.servings).joinToString(" · ").ifBlank { null }
+internal fun subtitleOf(s: SavedItem) = listOfNotNull(
+    when (s.status) { SaveStatus.TO_TRY -> "To try"; SaveStatus.TRIED -> "Tried ✓"; else -> null },
+    s.sourceName,
+).joinToString(" · ").ifBlank { null }
 
 internal fun tagOf(kind: SaveKind) = when (kind) {
     SaveKind.PIN -> "For later"
