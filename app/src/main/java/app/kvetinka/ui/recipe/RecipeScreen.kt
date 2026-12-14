@@ -79,7 +79,7 @@ import java.io.File
 private enum class Mode { RECIPE, COOK }
 
 /** Tint for the faded logo behind recipes. */
-private val LogoTint = androidx.compose.ui.graphics.Color(0xFF7FB0FF)
+private val LogoTint = androidx.compose.ui.graphics.Color(0xFF0F9488)
 
 @Composable
 fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClose: () -> Unit) {
@@ -118,7 +118,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
         Image(
             painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
-            // Light blue, as faint as it can be while still showing.
+            // PlumbSnap teal (#0F9488), as faint as it can be while still showing.
             alpha = 0.08f,
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(LogoTint),
             modifier = Modifier.align(Alignment.Center).size(320.dp),
