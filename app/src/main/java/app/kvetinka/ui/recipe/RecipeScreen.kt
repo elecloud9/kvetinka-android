@@ -51,6 +51,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -169,11 +171,11 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             // PlumbSnap teal (#0F9488), as faint as it can be while still showing.
             // Modulate keeps the orb's own shading (flowers, ribbons) washed in teal,
             // instead of flattening it into a plain disc.
-            alpha = 0.07f,
+            alpha = 0.05f,
             colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
                 LogoTint, androidx.compose.ui.graphics.BlendMode.Modulate,
             ),
-            modifier = Modifier.align(Alignment.Center).size(300.dp),
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.95f).then(Modifier.aspectRatio(1f)),
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             if (mode == Mode.COOK) {
@@ -205,7 +207,11 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     ),
                     elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                ) { Text("🍰  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
+                ) {
+                    app.kvetinka.ui.ShareSliceIcon(26.dp)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                    Text("Share · 📌 Pin", style = MaterialTheme.typography.titleMedium)
+                }
             }
             if (reviewTip) app.kvetinka.ui.TipCard(
                 "Please check what Kvetinka read. Press and hold any ingredient or step to fix it, or clear it to remove it."

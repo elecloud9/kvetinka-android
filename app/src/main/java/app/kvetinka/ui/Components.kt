@@ -178,3 +178,13 @@ fun KChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modif
         }
     }
 }
+
+/** Kvetinka's share icon: a cake with a slice lifted out ("send a slice to a friend"). */
+@Composable
+fun ShareSliceIcon(size: androidx.compose.ui.unit.Dp = 24.dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(app.kvetinka.R.drawable.ic_share_slice),
+        contentDescription = "Share",
+        modifier = modifier.size(size),
+    )
+}

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.kvetinka.data.Repository
@@ -54,11 +55,16 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? 
                 if (save.favorite) "★  Remove from favourites" else "☆  Add to favourites",
                 onClick = { scope.launch { repo.saves.setFavorite(save.id, !save.favorite); onDismiss() } },
             )
-            Eyebrow("🍰 Share a slice with friends and family", Modifier.padding(top = 6.dp))
+            androidx.compose.foundation.layout.Row(Modifier.padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                app.kvetinka.ui.ShareSliceIcon(28.dp)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Eyebrow("Share a slice with friends and family")
+            }
             KCard(
-                "🍰  Send to a friend",
+                "Send to a friend",
                 "A tidy message with photos, for WhatsApp, email or texts. Anyone can read it.",
                 onClick = { share(asFile = false) },
+                trailing = { app.kvetinka.ui.ShareSliceIcon(32.dp) },
             )
             KCard(
                 "🌻  Send Kvetinka file",
