@@ -130,6 +130,17 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         item { Eyebrow("🌻 Kitchen helper", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.assistant.HelperSettings() }
 
+        item { Eyebrow("🍰 Share Kvetinka with a friend", Modifier.padding(top = 8.dp)) }
+        item {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                KCard("🔗  Send a download link", "A message with the link and three install steps, for WhatsApp, email or texts.", onClick = { app.kvetinka.sharing.ShareApp.shareLink(context) })
+                KCard("📲  Send the app itself", "Sends your copy straight to their phone, by Quick Share or WhatsApp.", onClick = {
+                    runCatching { app.kvetinka.sharing.ShareApp.shareFile(context) }
+                        .onFailure { android.widget.Toast.makeText(context, "Couldn't prepare the app file. Send the link instead.", android.widget.Toast.LENGTH_LONG).show() }
+                })
+            }
+        }
+
         item { Eyebrow("☁️ Backup", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.backup.BackupSettings() }
 
