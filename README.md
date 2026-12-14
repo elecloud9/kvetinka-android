@@ -33,6 +33,11 @@ This is the first scaffold:
 7. One-time sign-in, Nutrition (calories and protein), Slovak and English setting
 8. Optional floating orb and Quick Settings tile for pinning links
 
+## Installing and sharing
+
+See [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) for sending APK links, signing keys, Google's
+developer verification timeline and the Play internal testing option.
+
 ## Build
 
 Open in Android Studio, or run `./gradlew assembleDebug`. Requires JDK 17. The minimum SDK is 29,
