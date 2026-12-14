@@ -1,0 +1,68 @@
+package app.kvetinka.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface SaveDao {
+    @Insert suspend fun insert(item: SavedItem): Long
+    @Update suspend fun update(item: SavedItem)
+
+    @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' ORDER BY createdAt DESC")
+    fun activeSaves(): Flow<List<SavedItem>>
+
+    @Query("SELECT * FROM saves WHERE id = :id")
+    fun byId(id: Long): Flow<SavedItem?>
+
+    /** Screen 09: saves not marked Tried and not opened for a while. */
+    @Query("SELECT * FROM saves WHERE status IN ('INBOX','TO_TRY') AND COALESCE(lastOpenedAt, createdAt) < :before ORDER BY createdAt")
+    fun unusedSince(before: Long): Flow<List<SavedItem>>
+
+    @Query("SELECT * FROM saves WHERE status = 'ARCHIVED' AND (title LIKE '%' || :q || '%' OR sourceName LIKE '%' || :q || '%') ORDER BY createdAt DESC")
+    fun searchArchive(q: String): Flow<List<SavedItem>>
+
+    @Query("SELECT * FROM ingredients WHERE saveId = :saveId ORDER BY position")
+    fun ingredients(saveId: Long): Flow<List<Ingredient>>
+
+    @Query("SELECT * FROM steps WHERE saveId = :saveId ORDER BY position")
+    fun steps(saveId: Long): Flow<List<Step>>
+
+    @Insert suspend fun insertIngredients(items: List<Ingredient>)
+    @Insert suspend fun insertSteps(items: List<Step>)
+    @Insert suspend fun insertNote(note: Note): Long
+}
+
+data class CategoryWithCount(val id: Long, val name: String, val description: String, val count: Int)
+
+@Dao
+interface CategoryDao {
+    @Insert suspend fun insertAll(items: List<Category>)
+
+    @Query("SELECT * FROM categories ORDER BY sortOrder, name")
+    fun all(): Flow<List<Category>>
+
+    @Query(
+        """SELECT c.id, c.name, c.description, COUNT(s.id) AS count
+           FROM categories c LEFT JOIN saves s ON s.categoryId = c.id AND s.status != 'ARCHIVED'
+           GROUP BY c.id ORDER BY c.sortOrder, c.name"""
+    )
+    fun withCounts(): Flow<List<CategoryWithCount>>
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun count(): Int
+}
+
+@Dao
+interface ToBuyDao {
+    @Insert suspend fun insert(item: ToBuyItem): Long
+    @Update suspend fun update(item: ToBuyItem)
+
+    @Query("SELECT * FROM to_buy ORDER BY bought, createdAt DESC")
+    fun all(): Flow<List<ToBuyItem>>
+
+    @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0")
+    fun openCount(): Flow<Int>
+}

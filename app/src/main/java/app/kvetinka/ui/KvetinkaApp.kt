@@ -1,0 +1,77 @@
+package app.kvetinka.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.kvetinka.data.Repository
+import app.kvetinka.ui.screens.CategoriesScreen
+import app.kvetinka.ui.screens.InboxScreen
+import app.kvetinka.ui.screens.PlaceholderScreen
+
+enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), NUTRITION("Nutrition"), SETTINGS("Settings") }
+
+@Composable
+fun KvetinkaApp(repo: Repository) {
+    var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
+                when (tab) {
+                    Tab.INBOX -> InboxScreen(repo)
+                    Tab.CATEGORIES -> CategoriesScreen(repo)
+                    Tab.NUTRITION -> PlaceholderScreen("Your recipe library", "Nutrition", "Calories and protein for recipes you tick. Coming soon.")
+                    Tab.SETTINGS -> PlaceholderScreen("Settings", "Settings", "Backup and restore, language, AI helper and About. Coming soon.")
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
+            BottomTabs(tab) { tab = it }
+        }
+    }
+}
+
+/** Pill-style bottom tabs from the wireframes. Large touch targets for kitchen use. */
+@Composable
+private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Tab.entries.forEach { t ->
+            val isSel = t == selected
+            Surface(
+                onClick = { onSelect(t) },
+                shape = RoundedCornerShape(8.dp),
+                color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.weight(1f).height(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        t.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
+        }
+    }
+}

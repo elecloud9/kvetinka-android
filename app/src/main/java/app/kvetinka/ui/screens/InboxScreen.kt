@@ -1,0 +1,84 @@
+package app.kvetinka.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kvetinka.data.Repository
+import app.kvetinka.data.SaveKind
+import app.kvetinka.data.SaveStatus
+import app.kvetinka.data.SavedItem
+import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.KCard
+import app.kvetinka.ui.ScreenHeader
+
+private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("Favorites"), TO_TRY("To try"), TRIED("Tried") }
+
+/** Screen 03 · Kvetinka inbox. */
+@Composable
+fun InboxScreen(repo: Repository) {
+    val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
+    val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
+    var filter by rememberSaveable { mutableStateOf(InboxFilter.INBOX) }
+
+    val shown = saves.filter {
+        when (filter) {
+            InboxFilter.INBOX -> true
+            InboxFilter.FAVORITES -> it.favorite
+            InboxFilter.TO_TRY -> it.status == SaveStatus.TO_TRY
+            InboxFilter.TRIED -> it.status == SaveStatus.TRIED
+        }
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 24.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InboxFilter.entries.forEach { f ->
+                    FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
+                }
+            }
+        }
+        item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
+        if (shown.isEmpty()) {
+            item {
+                Text(
+                    "Nothing here yet. Tap Share › Save to Kvetinka in Chrome, Facebook or Instagram to save your first recipe.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(shown, key = { it.id }) { save -> KCard(save.title, subtitleOf(save), tagOf(save.kind)) }
+        item { KCard("Scan a recipe", "Handwritten notes or a cookbook page", onClick = { /* TODO: scan flow */ }) }
+        item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
+    }
+}
+
+private fun subtitleOf(s: SavedItem) = listOfNotNull(s.sourceName, s.servings).joinToString(" · ").ifBlank { null }
+
+private fun tagOf(kind: SaveKind) = when (kind) {
+    SaveKind.PIN -> "Pinned"
+    SaveKind.SCREENSHOT -> "Screenshot"
+    SaveKind.RECIPE -> "Recipe"
+    SaveKind.IDEA -> "Idea"
+    SaveKind.SCAN -> "Scan"
+}

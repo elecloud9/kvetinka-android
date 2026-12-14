@@ -1,0 +1,21 @@
+package app.kvetinka
+
+import android.app.Application
+import app.kvetinka.data.KvetinkaDatabase
+import app.kvetinka.data.Repository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class KvetinkaApplication : Application() {
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    lateinit var repository: Repository
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        repository = Repository(KvetinkaDatabase.create(this))
+        appScope.launch { repository.seedIfEmpty() }
+    }
+}

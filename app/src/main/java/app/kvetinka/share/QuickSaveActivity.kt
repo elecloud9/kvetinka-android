@@ -1,0 +1,122 @@
+package app.kvetinka.share
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import app.kvetinka.KvetinkaApplication
+import app.kvetinka.data.SaveKind
+import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.KCard
+import app.kvetinka.ui.theme.KvetinkaTheme
+import kotlinx.coroutines.launch
+
+/**
+ * Screens 01 + 02: receives a link or image from the phone's Share menu and shows the
+ * Quick save sheet over the app the person was in.
+ */
+class QuickSaveActivity : ComponentActivity() {
+
+    data class Shared(val url: String?, val title: String, val image: Uri?)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val shared = parse(intent)
+        val repo = (application as KvetinkaApplication).repository
+        setContent {
+            KvetinkaTheme {
+                QuickSaveSheet(
+                    shared = shared,
+                    onDismiss = { finish() },
+                    onSave = { kind ->
+                        lifecycleScope.launch {
+                            // TODO: copy the image into filesDir/screenshots, run extraction for RECIPE,
+                            // and open the category picker (screen 11) for IDEA.
+                            repo.quickSave(kind, shared.title, shared.url)
+                            Toast.makeText(this@QuickSaveActivity, "Saved to Kvetinka", Toast.LENGTH_SHORT).show()
+                            finish()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    companion object {
+        private val URL_REGEX = Regex("""https?://\S+""")
+
+        fun parse(intent: Intent): Shared {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+            val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
+            val url = URL_REGEX.find(text)?.value
+            val image: Uri? = if (Build.VERSION.SDK_INT >= 33) {
+                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            }
+            val title = subject.ifBlank { text.replace(url.orEmpty(), "").trim() }
+            return Shared(url, title, image)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickSaveSheet(shared: QuickSaveActivity.Shared, onDismiss: () -> Unit, onSave: (SaveKind) -> Unit) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var choice by remember { mutableStateOf(if (shared.image != null) SaveKind.SCREENSHOT else SaveKind.PIN) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            Modifier.padding(horizontal = 22.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Eyebrow("Quick save")
+            Text("Save to Kvetinka", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Choose what to keep now. You can add more later.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            KCard(shared.title.ifBlank { "Shared item" }, shared.url ?: if (shared.image != null) "Screenshot" else null)
+
+            Option("01", "Pin for later", "Keep the original link in your inbox.", choice == SaveKind.PIN) { choice = SaveKind.PIN }
+            Option("02", "Save screenshot", "Attach an image and keep the source link.", choice == SaveKind.SCREENSHOT) { choice = SaveKind.SCREENSHOT }
+            Option("03", "Extract recipe", "Try to save ingredients and method from the page.", choice == SaveKind.RECIPE) { choice = SaveKind.RECIPE }
+            Option("04", "Save screenshot as idea", "Choose a category for the screenshot.", choice == SaveKind.IDEA) { choice = SaveKind.IDEA }
+
+            Button(
+                onClick = { onSave(choice) },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp).padding(top = 4.dp),
+            ) { Text("Save to inbox", style = MaterialTheme.typography.titleMedium) }
+        }
+    }
+}
+
+@Composable
+private fun Option(n: String, title: String, body: String, selected: Boolean, onClick: () -> Unit) {
+    KCard("$n  $title", body, if (selected) "●" else "○", onClick = onClick)
+}
