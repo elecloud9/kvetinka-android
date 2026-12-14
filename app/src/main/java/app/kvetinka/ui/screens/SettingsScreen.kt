@@ -62,6 +62,35 @@ fun SettingsScreen() {
             )
         }
 
+        item { Eyebrow("Units", Modifier.padding(top = 8.dp)) }
+        item {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                app.kvetinka.units.UnitSystem.entries.forEach { u ->
+                    FilterChip(
+                        selected = app.kvetinka.units.UnitPrefs.default == u,
+                        onClick = { app.kvetinka.units.UnitPrefs.setDefault(context, u) },
+                        label = { Text(u.label, maxLines = 1, softWrap = false) },
+                    )
+                }
+            }
+        }
+        item {
+            Text(
+                "Metric shows grams and ml (cups of flour, sugar and so on become grams). Imperial shows cups and ounces. You can still switch on each recipe.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        item { Eyebrow("Security", Modifier.padding(top = 8.dp)) }
+        item { app.kvetinka.security.AppLockSetting() }
+
+        item { Eyebrow("Updates", Modifier.padding(top = 8.dp)) }
+        item { app.kvetinka.update.UpdateCard() }
+
         item { Eyebrow("Coming soon", Modifier.padding(top = 8.dp)) }
         item { KCard("Backup and restore", "One file you can email or keep on Drive") }
         item { KCard("AI helper", "Gemini key, or on-device AI on supported phones") }

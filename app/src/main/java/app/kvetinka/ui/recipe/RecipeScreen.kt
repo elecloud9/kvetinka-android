@@ -77,6 +77,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
+    val ctx = LocalContext.current
+    var units by remember(saveId) { mutableStateOf(app.kvetinka.units.UnitPrefs.forRecipe(ctx, saveId)) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(saveId) { repo.saves.markOpened(saveId) }
 
@@ -124,11 +126,26 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
                     FilterChip(selected = false, onClick = { showShot = true }, label = { Text("🖼 Original") })
                 }
             }
+            // Units: as written, metric (grams and ml) or imperial (cups and ounces).
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                app.kvetinka.units.UnitSystem.entries.forEach { u ->
+                    FilterChip(
+                        selected = units == u,
+                        onClick = { units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) },
+                        label = { Text(u.label, style = MaterialTheme.typography.labelLarge) },
+                    )
+                }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
                     Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, onShowShot = { showShot = true })
                     Mode.COOK -> CookBody(repo, s, steps)
                 }
+            }
             }
             RunningTimersBar()
         }
@@ -178,7 +195,7 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             item { SectionTitle("Method") }
             itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("${i + 1}.  ${st.tweakText ?: st.originalText}", style = MaterialTheme.typography.bodyLarge)
+                    Text("${i + 1}.  ${app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
                     if (st.tweakText != null) {
                         Text("Original: ${st.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -224,14 +241,21 @@ private fun SectionTitle(text: String) {
 /** Your tweak is shown in the tweak colour, with the original kept visible underneath. */
 @Composable
 private fun IngredientLine(ing: Ingredient) {
+    val units = app.kvetinka.units.LocalUnitSystem.current
     if (ing.tweakText == null) {
-        Text("•  ${ing.originalText}", style = MaterialTheme.typography.bodyLarge)
+        val shown = app.kvetinka.units.ingredientIn(ing.originalText, units)
+        Column {
+            Text("•  $shown", style = MaterialTheme.typography.bodyLarge)
+            if (shown != ing.originalText) {
+                Text("    (${ing.originalText})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     } else {
         val tc = LocalTweakColors.current
         Surface(shape = RoundedCornerShape(10.dp), color = tc.background, border = BorderStroke(1.dp, tc.border)) {
             Column(Modifier.padding(10.dp).fillMaxWidth()) {
                 Text("MY TWEAK", style = MaterialTheme.typography.labelSmall, color = tc.text)
-                Text(ing.tweakText, style = MaterialTheme.typography.titleMedium, color = tc.text)
+                Text(app.kvetinka.units.ingredientIn(ing.tweakText, units), style = MaterialTheme.typography.titleMedium, color = tc.text)
                 Text("Original: ${ing.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -261,7 +285,7 @@ private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>) {
         Eyebrow("Step ${i + 1} of ${steps.size}  /  ${stageLabel(st.stage)}", Modifier.padding(top = 12.dp))
         if (st.title.isNotBlank()) Text(st.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(
-            st.tweakText ?: st.originalText,
+            app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(vertical = 18.dp),

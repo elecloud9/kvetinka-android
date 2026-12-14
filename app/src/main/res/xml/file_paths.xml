@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="updates" path="updates/" />
     <!-- Camera writes recipe and food photos here. -->
     <files-path name="photos" path="photos/" />
 </paths>

@@ -12,6 +12,8 @@ junit = "4.13.2"
 jsoup = "1.18.3"
 mlkitText = "16.0.1"
 orgJson = "20240303"
+biometric = "1.1.0"
+fragment = "1.8.5"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -33,6 +35,9 @@ jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 # Android ships org.json; unit tests on the JVM need the real implementation.
 org-json = { module = "org.json:json", version.ref = "orgJson" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragment" }
+androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", version.ref = "lifecycle" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
@@ -17,7 +17,7 @@ import app.kvetinka.ui.theme.KvetinkaTheme
  * The recipe takes over the whole phone: system bars hidden (swipe from an edge to see them),
  * screen kept awake while you cook.
  */
-class RecipeActivity : ComponentActivity() {
+class RecipeActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,7 +29,7 @@ class RecipeActivity : ComponentActivity() {
         val saveId = intent.getLongExtra(EXTRA_SAVE_ID, -1)
         val repo = (application as KvetinkaApplication).repository
         setContent {
-            KvetinkaTheme { RecipeScreen(repo, saveId, onClose = { finish() }) }
+            KvetinkaTheme { app.kvetinka.security.LockGate { RecipeScreen(repo, saveId, onClose = { finish() }) } }
         }
     }
 

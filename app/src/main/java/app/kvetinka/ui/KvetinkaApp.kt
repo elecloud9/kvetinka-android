@@ -38,6 +38,18 @@ fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
     val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
     UndoDeleteSnackbar(repo, snackbar)
+    // Automatic update check (at most twice a day); "Update" jumps to Settings.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (app.kvetinka.update.Updater.dueForAutoCheck(context)) {
+            val c = app.kvetinka.update.Updater.check(context)
+            if (c is app.kvetinka.update.Updater.Check.Available) {
+                app.kvetinka.update.UpdateState.available = c.release
+                val r = snackbar.showSnackbar("Kvetinka ${c.release.versionName} is available", actionLabel = "Update")
+                if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) tab = Tab.SETTINGS
+            }
+        }
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       Box(Modifier.fillMaxSize()) {
         VineBorder(Modifier.fillMaxSize())
