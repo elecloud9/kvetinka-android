@@ -45,6 +45,7 @@ import androidx.core.content.ContextCompat
 import app.kvetinka.timers.KitchenTimer
 import app.kvetinka.timers.KitchenTimers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Asks once for notification permission (Android 13+), so timers can ring. Returns a "start" wrapper. */
 @Composable
@@ -117,30 +118,50 @@ private fun TimerPicker(initialMinutes: Int, onDismiss: () -> Unit, onStart: (In
 }
 
 /** All running timers, side by side. Short ones are egg timers, long ones a digital clock. Tap one to stop it. */
+/**
+ * Running timers, one at a time with ‹ › arrows (or swipe) and a "2 / 3" count when there are
+ * several. Tap a timer to stop it.
+ */
 @Composable
 fun RunningTimersBar(modifier: Modifier = Modifier) {
-    val timers = KitchenTimers.running
+    val timers = KitchenTimers.running.toList()
     if (timers.isEmpty()) return
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(250) } }
-    Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        timers.toList().forEach { t ->
+    val pager = androidx.compose.foundation.pager.rememberPagerState { KitchenTimers.running.size }
+    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (timers.size > 1) {
+            TextButton(
+                onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage - 1).coerceAtLeast(0)) } },
+                enabled = pager.currentPage > 0,
+            ) { Text("‹", fontSize = 34.sp) }
+        }
+        androidx.compose.foundation.pager.HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 10.dp) { page ->
+            val t = timers.getOrNull(page) ?: return@HorizontalPager
             Surface(
                 onClick = { KitchenTimers.cancel(context, t) },
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.widthIn(min = 120.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     TimerFace(t, now)
-                    Text(t.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, textAlign = TextAlign.Center)
-                    Text("tap to stop", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(t.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, textAlign = TextAlign.Center)
+                    Text(
+                        (if (timers.size > 1) "${page + 1} / ${timers.size}  ·  " else "") + "tap to stop",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
+        }
+        if (timers.size > 1) {
+            TextButton(
+                onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(timers.lastIndex)) } },
+                enabled = pager.currentPage < timers.lastIndex,
+            ) { Text("›", fontSize = 34.sp) }
         }
     }
 }

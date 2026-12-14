@@ -33,6 +33,8 @@ object KitchenTimers {
     fun start(context: Context, label: String, seconds: Int): KitchenTimer {
         val timer = KitchenTimer(nextId++, label, seconds, System.currentTimeMillis() + seconds * 1000L)
         running += timer
+        TimerNotifications.show(context, timer)
+        TimerBubble.refresh()
         val am = context.getSystemService(AlarmManager::class.java)
         val pi = alarmIntent(context, timer)
         val canExact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
@@ -47,10 +49,14 @@ object KitchenTimers {
     fun cancel(context: Context, timer: KitchenTimer) {
         running.removeAll { it.id == timer.id }
         context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context, timer))
+        TimerNotifications.hide(context, timer.id)
+        TimerBubble.refresh()
     }
 
-    fun finished(id: Int) {
+    fun finished(context: Context, id: Int) {
         running.removeAll { it.id == id }
+        TimerNotifications.hide(context, id)
+        TimerBubble.refresh()
     }
 
     private fun alarmIntent(context: Context, t: KitchenTimer): PendingIntent =

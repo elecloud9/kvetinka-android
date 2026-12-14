@@ -100,6 +100,32 @@ fun SettingsScreen() {
             )
         }
 
+        item { Eyebrow("Timers", Modifier.padding(top = 8.dp)) }
+        item {
+            val tb = app.kvetinka.timers.TimerBubble
+            app.kvetinka.ui.KCard(
+                "Floating timer bubble",
+                "A small clock over other apps while a timer runs. Tap it to come back, drag to move it." +
+                    if (tb.enabled && !tb.permitted(context)) " Allow \"Display over other apps\" to see it." else "",
+                trailing = {
+                    androidx.compose.material3.Switch(
+                        checked = tb.enabled,
+                        onCheckedChange = { on ->
+                            tb.setEnabled(context, on)
+                            if (on && !tb.permitted(context)) tb.askPermission(context)
+                        },
+                    )
+                },
+            )
+        }
+        item {
+            Text(
+                "Running timers also count down in your notifications, so you can see them without the bubble.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         item { Eyebrow("Security", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.security.AppLockSetting() }
 

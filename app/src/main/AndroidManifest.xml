@@ -9,6 +9,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Voice notes while cooking (hold the notes button). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Floating timer bubble over other apps (asked for only when you turn it on). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Installs updates downloaded from the releases page (Android asks you once). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

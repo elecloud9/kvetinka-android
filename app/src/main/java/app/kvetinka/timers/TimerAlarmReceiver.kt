@@ -12,8 +12,14 @@ import app.kvetinka.MainActivity
 class TimerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(KitchenTimers.EXTRA_ID, 0)
+        // "Stop" on the countdown notification.
+        if (intent.action == TimerNotifications.ACTION_STOP) {
+            KitchenTimers.running.firstOrNull { it.id == id }?.let { KitchenTimers.cancel(context, it) }
+                ?: TimerNotifications.hide(context, id)
+            return
+        }
         val label = intent.getStringExtra(KitchenTimers.EXTRA_LABEL) ?: "Timer"
-        KitchenTimers.finished(id)
+        KitchenTimers.finished(context, id)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
