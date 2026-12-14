@@ -124,4 +124,15 @@ class WebPagesTest {
         assertEquals(null, SchemaRecipeParser.isoSeconds("PT0S"))
         assertEquals(null, SchemaRecipeParser.isoSeconds("30 minutes"))
     }
+
+    @Test fun `full nutrition and kilojoules`() {
+        val html = """<script type="application/ld+json">{"@type":"Recipe","name":"Oat bowl","recipeIngredient":["50 g oats","200 ml milk"],
+            "nutrition":{"calories":"1046 kJ","proteinContent":"12,5 g","carbohydrateContent":"40 g","fatContent":"6 g","sugarContent":"0 g"}}</script>"""
+        val r = SchemaRecipeParser.parse(html)!!
+        assertEquals(250, r.caloriesKcal)
+        assertEquals(12.5, r.proteinGrams!!, 0.01)
+        assertEquals(40.0, r.carbsGrams!!, 0.01)
+        assertEquals(6.0, r.fatGrams!!, 0.01)
+        assertEquals(0.0, r.sugarGrams!!, 0.01)
+    }
 }

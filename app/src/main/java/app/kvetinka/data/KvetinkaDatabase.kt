@@ -8,21 +8,22 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Category::class, SavedItem::class, Ingredient::class, Step::class, Note::class, ToBuyItem::class],
-    version = 3,
+    entities = [Category::class, SavedItem::class, Ingredient::class, Step::class, Note::class, ToBuyItem::class, Reminder::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class KvetinkaDatabase : RoomDatabase() {
     abstract fun saves(): SaveDao
     abstract fun categories(): CategoryDao
     abstract fun toBuy(): ToBuyDao
+    abstract fun reminders(): ReminderDao
 
     companion object {
         const val FILE_NAME = "kvetinka.db"
 
         fun create(context: Context): KvetinkaDatabase =
             Room.databaseBuilder(context, KvetinkaDatabase::class.java, FILE_NAME)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
 
         /** v2: "pinned" for recipes cooked regularly. */
@@ -40,6 +41,21 @@ abstract class KvetinkaDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE saves ADD COLUMN sharedBy TEXT")
                 db.execSQL("ALTER TABLE notes ADD COLUMN stepPosition INTEGER")
                 db.execSQL("ALTER TABLE notes ADD COLUMN durationMs INTEGER")
+            }
+        }
+
+        /** v4: calendar reminders; carbs, fat, sugar and a sugar-free tag. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reminders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `atMillis` INTEGER NOT NULL, `repeatRule` TEXT NOT NULL, " +
+                        "`saveId` INTEGER, `notes` TEXT, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("ALTER TABLE saves ADD COLUMN carbsGrams REAL")
+                db.execSQL("ALTER TABLE saves ADD COLUMN fatGrams REAL")
+                db.execSQL("ALTER TABLE saves ADD COLUMN sugarGrams REAL")
+                db.execSQL("ALTER TABLE saves ADD COLUMN sugarFree INTEGER NOT NULL DEFAULT 0")
             }
         }
 

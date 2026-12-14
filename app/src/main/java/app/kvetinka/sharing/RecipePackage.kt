@@ -31,6 +31,10 @@ data class RecipePackage(
     val sharedBy: String?,
     /** JPEG/PNG bytes, already size-limited by the caller. */
     val photos: List<ByteArray>,
+    val carbsGrams: Double? = null,
+    val fatGrams: Double? = null,
+    val sugarGrams: Double? = null,
+    val sugarFree: Boolean = false,
 ) {
     data class Line(val original: String, val tweak: String?)
     data class StepLine(val stage: String, val title: String, val original: String, val tweak: String?, val timerSeconds: Int?)
@@ -57,6 +61,10 @@ data class RecipePackage(
                     .putOpt("tweak", it.tweak).putOpt("timerSeconds", it.timerSeconds))
             }
         })
+        putOpt("carbsGrams", carbsGrams)
+        putOpt("fatGrams", fatGrams)
+        putOpt("sugarGrams", sugarGrams)
+        if (sugarFree) put("sugarFree", true)
         put("photos", JSONArray().apply { photos.forEach { put(Base64.encodeToString(it, Base64.NO_WRAP)) } })
     }.toString()
 
@@ -65,8 +73,12 @@ data class RecipePackage(
         append("*").append(title).append("*\n")
         app.kvetinka.extract.Attribution.line(author, sourceName)?.let { append("_").append(it).append("_\n") }
         servings?.let { append(it).append('\n') }
-        if (caloriesKcal != null || proteinGrams != null) {
-            append(listOfNotNull(caloriesKcal?.let { "$it kcal" }, proteinGrams?.let { "${fmt(it)} g protein" }).joinToString(" · "))
+        if (caloriesKcal != null || proteinGrams != null || carbsGrams != null || fatGrams != null || sugarGrams != null || sugarFree) {
+            append(listOfNotNull(
+                caloriesKcal?.let { "$it kcal" }, proteinGrams?.let { "${fmt(it)} g protein" },
+                carbsGrams?.let { "${fmt(it)} g carbs" }, fatGrams?.let { "${fmt(it)} g fat" },
+                sugarGrams?.let { "${fmt(it)} g sugar" }, if (sugarFree) "sugar-free" else null,
+            ).joinToString(" · "))
             append(" per serving\n")
         }
         if (ingredients.isNotEmpty()) {
@@ -118,6 +130,10 @@ data class RecipePackage(
             proteinGrams = if (save.nutritionEnabled) save.proteinGrams else null,
             sharedBy = sharedBy,
             photos = photos,
+            carbsGrams = if (save.nutritionEnabled) save.carbsGrams else null,
+            fatGrams = if (save.nutritionEnabled) save.fatGrams else null,
+            sugarGrams = if (save.nutritionEnabled) save.sugarGrams else null,
+            sugarFree = save.sugarFree,
         )
 
         /** Returns null if the text is not a Kvetinka recipe file. */
@@ -148,6 +164,10 @@ data class RecipePackage(
                 proteinGrams = if (o.has("proteinGrams") && !o.isNull("proteinGrams")) o.getDouble("proteinGrams") else null,
                 sharedBy = o.str("sharedBy"),
                 photos = (0 until ph.length()).map { Base64.decode(ph.getString(it), Base64.NO_WRAP) },
+                carbsGrams = if (o.has("carbsGrams") && !o.isNull("carbsGrams")) o.getDouble("carbsGrams") else null,
+                fatGrams = if (o.has("fatGrams") && !o.isNull("fatGrams")) o.getDouble("fatGrams") else null,
+                sugarGrams = if (o.has("sugarGrams") && !o.isNull("sugarGrams")) o.getDouble("sugarGrams") else null,
+                sugarFree = o.optBoolean("sugarFree", false),
             )
         }.getOrNull()
     }

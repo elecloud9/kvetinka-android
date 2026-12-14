@@ -144,7 +144,7 @@ fun SettingsScreen() {
         item { Eyebrow("Coming soon", Modifier.padding(top = 8.dp)) }
         item { KCard("Backup and restore", "One file you can email or keep on Drive") }
         item { KCard("AI helper", "Gemini key, or on-device AI on supported phones") }
-        item { KCard("Language", "English and Slovak") }
+        item { KCard("Language", "English, Slovak and Czech, plus Translate recipe") }
 
         item { Eyebrow("About", Modifier.padding(top = 8.dp)) }
         item {

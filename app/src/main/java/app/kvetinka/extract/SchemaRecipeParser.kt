@@ -25,6 +25,9 @@ object SchemaRecipeParser {
         val author: String? = null,
         /** As given by the page, e.g. "2024-03-01". */
         val datePublished: String? = null,
+        val carbsGrams: Double? = null,
+        val fatGrams: Double? = null,
+        val sugarGrams: Double? = null,
     )
 
     data class ParsedStep(val title: String, val text: String, val stage: CookStage, val timerSeconds: Int?)
@@ -96,8 +99,11 @@ object SchemaRecipeParser {
             steps = steps,
             categoryHints = (strings(o.opt("recipeCategory")) + strings(o.opt("recipeCuisine")) + keywords(o.opt("keywords")))
                 .map(::clean).filter { it.isNotBlank() },
-            caloriesKcal = nutrition?.optString("calories")?.let(::firstNumber)?.toInt(),
+            caloriesKcal = nutrition?.optString("calories")?.let(::kcal),
             proteinGrams = nutrition?.optString("proteinContent")?.let(::firstNumber),
+            carbsGrams = nutrition?.optString("carbohydrateContent")?.let(::firstNumber),
+            fatGrams = nutrition?.optString("fatContent")?.let(::firstNumber),
+            sugarGrams = nutrition?.optString("sugarContent")?.let(::firstNumber),
             siteName = siteName ?: o.optJSONObject("publisher")?.optString("name")?.takeIf { it.isNotBlank() },
             author = authorOf(o.opt("author")),
             datePublished = o.optString("datePublished").take(10).takeIf { it.isNotBlank() },
@@ -194,6 +200,12 @@ object SchemaRecipeParser {
         // Many sites give ["4", "4 servings"]; keep the most descriptive.
         .maxByOrNull { it.length }
         ?.let { if (it.all(Char::isDigit)) "Serves $it" else it }
+
+    /** "250 kcal", "250 calories", or kilojoules ("1046 kJ") converted to kcal. */
+    private fun kcal(s: String): Int? {
+        val n = firstNumber(s) ?: return null
+        return (if (Regex("(?i)\\bkj\\b").containsMatchIn(s) && !Regex("(?i)kcal").containsMatchIn(s)) n / 4.184 else n).toInt()
+    }
 
     private fun firstNumber(s: String): Double? = Regex("""\d+(?:[.,]\d+)?""").find(s)?.value?.replace(',', '.')?.toDoubleOrNull()
 

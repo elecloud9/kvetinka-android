@@ -21,6 +21,7 @@ class KvetinkaApplication : Application() {
         app.kvetinka.security.AppLock.load(this)
         app.kvetinka.timers.KitchenTimers.createChannel(this)
         app.kvetinka.timers.TimerNotifications.createChannel(this)
+        app.kvetinka.reminders.ReminderScheduler.createChannel(this)
         app.kvetinka.timers.TimerBubble.load(this)
         repository = Repository(KvetinkaDatabase.create(this))
         appScope.launch { repository.seedIfEmpty() }

@@ -16,6 +16,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val repo = (application as KvetinkaApplication).repository
+        handle(intent)
         setContent {
             KvetinkaTheme {
                 // Status and navigation bar icons follow the in-app theme, not just the phone's.
@@ -31,6 +32,17 @@ class MainActivity : FragmentActivity() {
                 }
                 app.kvetinka.ui.PhotoCaptureHost { app.kvetinka.security.LockGate { KvetinkaApp(repo) } }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(app.kvetinka.reminders.ReminderReceiver.EXTRA_OPEN_CALENDAR, false) == true) {
+            app.kvetinka.ui.AppNav.openCalendar = true
         }
     }
 }

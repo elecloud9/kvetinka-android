@@ -276,6 +276,8 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                 }
             }
         }
+        item { SectionTitle("Nutrition") }
+        item { NutritionSection(repo, s) }
         item { SectionTitle("My notes") }
         item { app.kvetinka.notes.NoteButton(repo, s.id) }
         item { app.kvetinka.notes.NotesList(repo, s.id) }

@@ -67,6 +67,10 @@ data class SavedItem(
     val proteinGrams: Double? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val lastOpenedAt: Long? = null,
+    val carbsGrams: Double? = null,
+    val fatGrams: Double? = null,
+    val sugarGrams: Double? = null,
+    @androidx.room.ColumnInfo(defaultValue = "0") val sugarFree: Boolean = false,
 )
 
 /**
@@ -139,3 +143,17 @@ data class ToBuyItem(
 
 /** One picture in the Photos library, and the save it belongs to. */
 data class PhotoItem(val saveId: Long, val title: String, val path: String, val createdAt: Long)
+
+/** A calendar reminder (screens 12–14). [repeatRule]: NONE, DAILY, WEEKLY or MONTHLY. */
+@Entity(tableName = "reminders")
+data class Reminder(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    /** First time it is due, in millis. Repeats are worked out from this. */
+    val atMillis: Long,
+    val repeatRule: String = "NONE",
+    /** Optional linked recipe or save. */
+    val saveId: Long? = null,
+    val notes: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+)

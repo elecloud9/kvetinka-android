@@ -28,9 +28,13 @@ class RecipeImporter(private val context: Context, private val repo: Repository)
                 sharedBy = pkg.sharedBy ?: "family",
                 servings = pkg.servings,
                 categoryId = categoryId,
-                nutritionEnabled = pkg.caloriesKcal != null || pkg.proteinGrams != null,
+                nutritionEnabled = listOf(pkg.caloriesKcal?.toDouble(), pkg.proteinGrams, pkg.carbsGrams, pkg.fatGrams, pkg.sugarGrams).any { it != null } || pkg.sugarFree,
                 caloriesKcal = pkg.caloriesKcal,
                 proteinGrams = pkg.proteinGrams,
+                carbsGrams = pkg.carbsGrams,
+                fatGrams = pkg.fatGrams,
+                sugarGrams = pkg.sugarGrams,
+                sugarFree = pkg.sugarFree,
             )
         )
         repo.saves.insertIngredients(pkg.ingredients.mapIndexed { i, l ->

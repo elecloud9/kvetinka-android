@@ -3,6 +3,19 @@ package app.kvetinka.data
 class Repository(private val db: KvetinkaDatabase) {
     val saves get() = db.saves()
     val categories get() = db.categories()
+
+    /** Per-serving nutrition typed in by hand. Empty values clear a field. */
+    suspend fun setNutrition(id: Long, kcal: Int?, protein: Double?, carbs: Double?, fat: Double?, sugar: Double?, sugarFree: Boolean) {
+        val s = db.saves().get(id) ?: return
+        db.saves().update(
+            s.copy(
+                caloriesKcal = kcal, proteinGrams = protein, carbsGrams = carbs, fatGrams = fat, sugarGrams = sugar,
+                sugarFree = sugarFree,
+                nutritionEnabled = listOf(kcal, protein, carbs, fat, sugar).any { it != null } || sugarFree,
+            )
+        )
+    }
+    val reminders get() = db.reminders()
     val toBuy get() = db.toBuy()
 
     suspend fun seedIfEmpty() {
@@ -150,6 +163,10 @@ class Repository(private val db: KvetinkaDatabase) {
                     categoryId = existing.categoryId ?: categoryId,
                     caloriesKcal = r.caloriesKcal ?: existing.caloriesKcal,
                     proteinGrams = r.proteinGrams ?: existing.proteinGrams,
+                    carbsGrams = r.carbsGrams ?: existing.carbsGrams,
+                    fatGrams = r.fatGrams ?: existing.fatGrams,
+                    sugarGrams = r.sugarGrams ?: existing.sugarGrams,
+                    nutritionEnabled = existing.nutritionEnabled || r.caloriesKcal != null || r.proteinGrams != null,
                 )
             )
             existing.id
@@ -165,6 +182,11 @@ class Repository(private val db: KvetinkaDatabase) {
                 categoryId = categoryId,
                 caloriesKcal = r.caloriesKcal,
                 proteinGrams = r.proteinGrams,
+                carbsGrams = r.carbsGrams,
+                fatGrams = r.fatGrams,
+                sugarGrams = r.sugarGrams,
+                // Filled from the page's own nutrition data when it has some.
+                nutritionEnabled = r.caloriesKcal != null || r.proteinGrams != null,
             )
         )
         // Reading the same page again replaces the lines instead of adding a second copy.

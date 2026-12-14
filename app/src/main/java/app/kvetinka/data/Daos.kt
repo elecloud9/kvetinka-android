@@ -123,3 +123,14 @@ interface ToBuyDao {
     @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0")
     fun openCount(): Flow<Int>
 }
+
+@Dao
+interface ReminderDao {
+    @Query("SELECT * FROM reminders ORDER BY atMillis") fun all(): Flow<List<Reminder>>
+    @Query("SELECT * FROM reminders") suspend fun allOnce(): List<Reminder>
+    @Query("SELECT * FROM reminders WHERE id = :id") suspend fun get(id: Long): Reminder?
+    @Query("SELECT * FROM reminders WHERE id = :id") fun observe(id: Long): Flow<Reminder?>
+    @Insert suspend fun insert(r: Reminder): Long
+    @androidx.room.Update suspend fun update(r: Reminder)
+    @Query("DELETE FROM reminders WHERE id = :id") suspend fun delete(id: Long)
+}
