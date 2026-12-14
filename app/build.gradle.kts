@@ -16,7 +16,7 @@ android {
         targetSdk = 35
         // CI passes the run number so every build can install over the previous one.
         versionCode = (System.getenv("KVETINKA_VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("KVETINKA_VERSION_NAME") ?: "0.1.1"
+        versionName = System.getenv("KVETINKA_VERSION_NAME") ?: "0.1.6"
     }
 
     // Release key comes from environment variables (GitHub Actions secrets). It is never committed.
