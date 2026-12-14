@@ -36,6 +36,10 @@ This is the first scaffold:
    Anyone in the family can add recipes. Your own tweaks, notes and voice memos stay private.
    Drive backup can use the same connection.
 
+10. **Clubs:** a Clubs row at the top of Categories, next to Family. Each club is a shared
+    Drive folder like the family cookbook, with its own recipes, bake dates and photos. You can
+    join several. Personal tweaks and notes stay private.
+
 ### Next up (requested)
 
 - **Camera:** photograph a cookbook page or handwritten recipe and extract it with on-device text
