@@ -55,7 +55,7 @@ private fun Period.since(): Long {
 
 private const val RECENT_LIMIT = 5
 
-private enum class InboxFilter(val label: String) { INBOX("📥 Inbox"), FAVORITES("⭐ Favorites"), TO_TRY("🥄 To try"), TRIED("✅ Tried") }
+private enum class InboxFilter(val label: String) { INBOX("📥 Inbox"), FAVORITES("⭐ Favorites"), IDEAS("💡 Ideas"), TO_TRY("🥄 To try"), TRIED("✅ Tried") }
 
 /** Screen 03 · Kvetinka inbox. */
 @Composable
@@ -98,6 +98,7 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
         when (filter) {
             InboxFilter.INBOX -> true
             InboxFilter.FAVORITES -> it.favorite
+            InboxFilter.IDEAS -> it.kind == app.kvetinka.data.SaveKind.IDEA
             InboxFilter.TO_TRY -> it.status == SaveStatus.TO_TRY
             InboxFilter.TRIED -> it.status == SaveStatus.TRIED
         }
