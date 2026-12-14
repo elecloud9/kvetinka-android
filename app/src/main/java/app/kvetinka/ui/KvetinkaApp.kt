@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -39,9 +40,10 @@ object AppNav { var openCalendar by mutableStateOf(false) }
 @Composable
 fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(AppNav.openCalendar) { if (AppNav.openCalendar) { tab = Tab.CALENDAR; AppNav.openCalendar = false } }
     androidx.compose.runtime.LaunchedEffect(tab) { Selection.clear() }
-    androidx.activity.compose.BackHandler(enabled = tab == Tab.SETTINGS) { tab = Tab.INBOX }
+    androidx.activity.compose.BackHandler(enabled = tab == Tab.SETTINGS || tab == Tab.CALENDAR) { tab = Tab.INBOX }
     // First run: a short tour of where to tap.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
     var touring by rememberSaveable { mutableStateOf(!Onboarding.seen(appCtx)) }
@@ -69,15 +71,16 @@ fun KvetinkaApp(repo: Repository) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
                 when (tab) {
-                    Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS })
+                    Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS }, onOpenCalendar = { tab = Tab.CALENDAR })
                     Tab.CATEGORIES -> CategoriesScreen(repo)
                     Tab.CALENDAR -> app.kvetinka.ui.screens.CalendarScreen(repo)
                     Tab.SETTINGS -> SettingsScreen(onBack = { tab = Tab.INBOX })
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
-            BottomTabs(tab) { tab = it }
+            BottomTabs(tab, onCamera = { scanning = true }) { tab = it }
         }
+        if (scanning) app.kvetinka.ui.screens.ScanSheet(repo) { scanning = false }
         // Press-and-hold selection: organise several saves at once.
         var organising by androidx.compose.runtime.remember { mutableStateOf<List<Long>?>(null) }
         SelectionBar(
@@ -97,34 +100,47 @@ fun KvetinkaApp(repo: Repository) {
     }
 }
 
-/** Pill-style bottom tabs from the wireframes. Large touch targets for kitchen use. */
+/**
+ * Bottom bar: Inbox, a big camera button in the middle (scan a recipe or snap food), Categories.
+ * Calendar and Settings open from the Inbox chip row.
+ */
 @Composable
-private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
+private fun BottomTabs(selected: Tab, onCamera: () -> Unit, onSelect: (Tab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Settings opens from the ⚙ on the Inbox, so the bar has room for the main three.
-        Tab.entries.filter { it != Tab.SETTINGS }.forEach { t ->
-            val isSel = t == selected
-            Surface(
-                onClick = { onSelect(t) },
-                shape = RoundedCornerShape(8.dp),
-                color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                // Wider slot for longer labels such as "Categories".
-                modifier = Modifier.weight(t.label.length + 4f).height(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        t.label,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Visible,
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
-                        color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-            }
+        BarTab(Tab.INBOX, selected == Tab.INBOX || selected == Tab.CALENDAR || selected == Tab.SETTINGS, Modifier.weight(1f)) { onSelect(Tab.INBOX) }
+        Surface(
+            onClick = onCamera,
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = MaterialTheme.colorScheme.error,
+            shadowElevation = 6.dp,
+            modifier = Modifier.size(60.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) { Text("📷", style = MaterialTheme.typography.headlineSmall) }
+        }
+        BarTab(Tab.CATEGORIES, selected == Tab.CATEGORIES, Modifier.weight(1f)) { onSelect(Tab.CATEGORIES) }
+    }
+}
+
+@Composable
+private fun BarTab(t: Tab, isSel: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        shadowElevation = if (isSel) 4.dp else 0.dp,
+        modifier = modifier.height(48.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                t.label,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+            )
         }
     }
 }

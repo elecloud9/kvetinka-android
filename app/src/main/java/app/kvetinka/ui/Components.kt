@@ -3,6 +3,8 @@
 package app.kvetinka.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -128,5 +130,51 @@ fun FavoriteStar(favorite: Boolean, onToggle: () -> Unit) {
             style = MaterialTheme.typography.headlineSmall,
             color = if (favorite) androidx.compose.ui.graphics.Color(0xFFE0A800) else MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/**
+ * Filter chip with depth: when off it sits pressed into the page (inner shade at the top);
+ * when on it lifts up with a shadow in the brand colour.
+ */
+@Composable
+fun KChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val dark = app.kvetinka.ui.theme.LocalIsDark.current
+    val shape = RoundedCornerShape(18.dp)
+    val lift by androidx.compose.animation.core.animateDpAsState(if (selected) (-2).dp else 0.dp, label = "lift")
+    val shadow by androidx.compose.animation.core.animateDpAsState(if (selected) 6.dp else 0.dp, label = "shadow")
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = if (selected) cs.primary else cs.surfaceVariant,
+        shadowElevation = shadow,
+        border = if (selected) null else BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f)),
+        modifier = modifier.offset(y = lift).heightIn(min = 40.dp),
+    ) {
+        Box(
+            Modifier.then(
+                if (selected) Modifier.background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f), androidx.compose.ui.graphics.Color.Transparent)
+                    )
+                ) else Modifier.background(
+                    // Inset look: a soft shade along the top edge, as if pressed in.
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = if (dark) 0.35f else 0.10f),
+                        0.35f to androidx.compose.ui.graphics.Color.Transparent,
+                    )
+                ),
+            ).padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                label,
+                maxLines = 1,
+                softWrap = false,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (selected) cs.onPrimary else cs.onSurfaceVariant,
+            )
+        }
     }
 }

@@ -51,7 +51,7 @@ private data class TourCard(val emoji: String, val title: String, val body: Stri
 
 private val cards = listOf(
     TourCard("🔗", "Save from anywhere", "In Chrome, Facebook, Instagram or a screenshot, tap Share › Save to Kvetinka. Pick \"Extract recipe\" to keep the ingredients and method."),
-    TourCard("📷", "Scan or snap", "On the Inbox, tap Scan or snap to photograph a cookbook page or your food. Every photo lands in your Inbox and in Photos."),
+    TourCard("📷", "Scan or snap", "Tap the red camera at the bottom to photograph a cookbook page or your food. Every photo lands in your Inbox and in Photos. Calendar 📅 and Settings ⚙ are in the row of chips on the Inbox."),
     TourCard("☝", "Press and hold to organise", "Press and hold a save to select it, tap others to add them, then Move · mark · delete: choose a category, To try, Tried or Favourite. Tap ☆ for a quick favourite."),
     TourCard("🍳", "Cook with big steps and timers", "Open a recipe and tap Cook step by step. Start a timer with one tap, hold the notes button to talk, and switch Metric or Imperial at the top."),
 )

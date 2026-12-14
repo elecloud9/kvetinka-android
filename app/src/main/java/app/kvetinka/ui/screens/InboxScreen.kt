@@ -59,7 +59,7 @@ private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("F
 
 /** Screen 03 · Kvetinka inbox. */
 @Composable
-fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
+fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalendar: () -> Unit = {}) {
     val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -99,20 +99,17 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
         item {
             // Scrolls sideways instead of squeezing the last chip when text is large.
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 InboxFilter.entries.forEach { f ->
-                    FilterChip(
-                        selected = filter == f,
-                        onClick = { filter = f },
-                        label = { Text(f.label, maxLines = 1, softWrap = false) },
-                    )
+                    app.kvetinka.ui.KChip(f.label, filter == f, onClick = { filter = f })
+                    // Calendar sits right after To try.
+                    if (f == InboxFilter.TO_TRY) app.kvetinka.ui.KChip("📅", false, onClick = onOpenCalendar)
                 }
                 // Settings lives here instead of the bottom bar.
-                androidx.compose.material3.FilledTonalIconButton(onClick = onOpenSettings) {
-                    Text("⚙", style = MaterialTheme.typography.titleLarge)
-                }
+                app.kvetinka.ui.KChip("⚙", false, onClick = onOpenSettings)
             }
         }
         val pinned = shown.filter { it.pinned }
@@ -129,13 +126,7 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     androidx.compose.material3.TextButton(onClick = { seeAll = false }) { Text("‹ Recent") }
-                    Period.entries.forEach { p ->
-                        FilterChip(
-                            selected = period == p,
-                            onClick = { period = p },
-                            label = { Text(p.label, maxLines = 1, softWrap = false) },
-                        )
-                    }
+                    Period.entries.forEach { p -> app.kvetinka.ui.KChip(p.label, period == p, onClick = { period = p }) }
                 }
             }
             item { Eyebrow("${period.label} · ${listed.size} saves", Modifier.padding(top = 2.dp)) }
@@ -170,7 +161,6 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
                 ) { Text("See all ${others.size} saves · by day, week or month") }
             }
         }
-        item { KCard("📷  Scan or snap", "Photograph a recipe, choose a photo, or snap your food", onClick = { scanning = true }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }
 }
