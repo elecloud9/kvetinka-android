@@ -45,14 +45,59 @@ fun nutritionLine(s: SavedItem, short: Boolean = false): String? {
 /** Nutrition per serving on the recipe: filled from the page when it has data, otherwise optional fields. */
 @Composable
 fun NutritionSection(repo: Repository, s: SavedItem) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
     val line = nutritionLine(s)
     KCard(
-        if (line != null) "Nutrition · per serving" else "Add nutrition",
-        line ?: "Optional: calories and protein first, then carbs, fat and sugar.",
+        if (line != null) "Nutrition · per serving" else "Nutrition",
+        line ?: "Not added yet. Read it from the recipe page, search the web, or type it in.",
         onClick = { editing = true },
         trailing = { Text(if (line != null) "Edit" else "+", color = MaterialTheme.colorScheme.primary) },
     )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // 1. The recipe page's own nutrition data, when it has some.
+        if (s.sourceUrl != null) androidx.compose.material3.OutlinedButton(
+            enabled = !reading,
+            onClick = {
+                reading = true
+                scope.launch {
+                    val msg = when (val r = app.kvetinka.extract.RecipeExtractor.fromUrl(s.sourceUrl)) {
+                        is app.kvetinka.extract.RecipeExtractor.Result.Found -> {
+                            val n = r.recipe
+                            if (listOf(n.caloriesKcal?.toDouble(), n.proteinGrams, n.carbsGrams, n.fatGrams, n.sugarGrams).all { it == null }) {
+                                "This page has no nutrition data. Try Search the web."
+                            } else {
+                                repo.setNutrition(
+                                    s.id, n.caloriesKcal ?: s.caloriesKcal, n.proteinGrams ?: s.proteinGrams, n.carbsGrams ?: s.carbsGrams,
+                                    n.fatGrams ?: s.fatGrams, n.sugarGrams ?: s.sugarGrams, s.sugarFree || n.sugarGrams == 0.0,
+                                )
+                                "Nutrition added from the recipe page"
+                            }
+                        }
+                        app.kvetinka.extract.RecipeExtractor.Result.NoRecipeData -> "This page has no nutrition data. Try Search the web."
+                        is app.kvetinka.extract.RecipeExtractor.Result.Failed -> "Couldn't open the page: ${r.reason}"
+                    }
+                    reading = false
+                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
+            },
+            modifier = Modifier.weight(1f),
+        ) { Text(if (reading) "Reading…" else "From recipe page", maxLines = 1) }
+        // 2. Look it up on the web, then type or paste the numbers in.
+        androidx.compose.material3.OutlinedButton(
+            onClick = {
+                val q = "${s.title} nutrition per serving calories protein carbs fat sugar"
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(q)))
+                )
+                editing = true
+            },
+            modifier = Modifier.weight(1f),
+        ) { Text("🔎 Search the web", maxLines = 1) }
+    }
     if (editing) NutritionDialog(repo, s) { editing = false }
 }
 

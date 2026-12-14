@@ -31,7 +31,7 @@ import app.kvetinka.ui.screens.InboxScreen
 import app.kvetinka.ui.screens.PlaceholderScreen
 import app.kvetinka.ui.screens.SettingsScreen
 
-enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), CALENDAR("Calendar"), NUTRITION("Nutrition"), SETTINGS("Settings") }
+enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), CALENDAR("Calendar"), SETTINGS("Settings") }
 
 /** Requests from outside the app's screens, such as a tapped reminder notification. */
 object AppNav { var openCalendar by mutableStateOf(false) }
@@ -71,7 +71,6 @@ fun KvetinkaApp(repo: Repository) {
                     Tab.INBOX -> InboxScreen(repo)
                     Tab.CATEGORIES -> CategoriesScreen(repo)
                     Tab.CALENDAR -> app.kvetinka.ui.screens.CalendarScreen(repo)
-                    Tab.NUTRITION -> app.kvetinka.ui.screens.NutritionScreen(repo)
                     Tab.SETTINGS -> SettingsScreen()
                 }
             }
