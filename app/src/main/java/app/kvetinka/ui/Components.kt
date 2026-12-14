@@ -5,6 +5,8 @@ package app.kvetinka.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -91,14 +93,34 @@ fun KCard(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    /** Keep long cards to about twice the normal height, with ▾ to show the rest. */
+    collapsible: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
+    var expanded by androidx.compose.runtime.remember(title, subtitle) { androidx.compose.runtime.mutableStateOf(false) }
+    var overflows by androidx.compose.runtime.remember(title, subtitle) { androidx.compose.runtime.mutableStateOf(false) }
+    val cap = collapsible && !expanded
     val content: @Composable () -> Unit = {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    title, style = MaterialTheme.typography.titleMedium,
+                    maxLines = if (cap) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    onTextLayout = { if (it.hasVisualOverflow) overflows = true },
+                )
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (cap) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        onTextLayout = { if (it.hasVisualOverflow) overflows = true },
+                    )
+                }
+                if (collapsible && (overflows || expanded)) {
+                    Text(
+                        if (expanded) "▴ Less" else "▾ More",
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { expanded = !expanded }.padding(vertical = 4.dp, horizontal = 2.dp),
+                    )
                 }
             }
             if (tag != null) {

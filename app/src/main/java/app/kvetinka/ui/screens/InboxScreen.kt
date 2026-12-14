@@ -176,25 +176,18 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
         } else {
             item {
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    // One tidy row: Clear empties this list (nothing is deleted), See all shows everything.
                     Eyebrow("Recent saves", Modifier.weight(1f))
                     if (filter == InboxFilter.INBOX && recent.isNotEmpty()) {
                         androidx.compose.material3.TextButton(onClick = {
                             recentClearedAt = System.currentTimeMillis()
                             context.getSharedPreferences("kvetinka_settings", 0).edit().putLong("recent_cleared_at", recentClearedAt).apply()
                         }) { Text("Clear") }
-                    } else if (filter == InboxFilter.INBOX && recentClearedAt > 0L && others.isNotEmpty()) {
-                        androidx.compose.material3.TextButton(onClick = {
-                            recentClearedAt = 0L
-                            context.getSharedPreferences("kvetinka_settings", 0).edit().putLong("recent_cleared_at", 0L).apply()
-                        }) { Text("Show again") }
+                    }
+                    if (others.isNotEmpty()) androidx.compose.material3.TextButton(onClick = { seeAll = true; period = Period.WEEK }) {
+                        Text("See all ${others.size} ›")
                     }
                 }
-            }
-            if (filter == InboxFilter.INBOX && recent.isEmpty() && others.isNotEmpty()) item {
-                Text(
-                    "Cleared. Your saves are still in Categories and See all, and new saves show here.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
         if (shown.isEmpty()) {
@@ -217,27 +210,20 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
             }
         }
         items(listed, key = { it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
-        if (!seeAll && others.size > RECENT_LIMIT) {
-            item {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = { seeAll = true; period = Period.WEEK },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("See all ${others.size} saves · by day, week or month") }
-            }
-        }
         item { KCard("🛒  To buy", if (toBuyCount == 0) "Your shopping list" else "$toBuyCount to get", "›", onClick = { showToBuy = true }) }
     }
 }
 
 @Composable
-internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
+internal fun SaveCard(save: SavedItem, repo: Repository, extra: String? = null, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
     val selecting = app.kvetinka.ui.Selection.active
     val selected = save.id in app.kvetinka.ui.Selection.ids
     KCard(
         (if (selecting) (if (selected) "☑  " else "☐  ") else "") + save.title,
-        subtitleOf(save),
+        listOfNotNull(extra, subtitleOf(save)).joinToString(" · ").ifBlank { null },
         tagOf(save.kind),
+        collapsible = true,
         // While selecting, a tap adds or removes the save; otherwise it opens it.
         onClick = { if (selecting) app.kvetinka.ui.Selection.toggle(save.id) else onOpen() },
         trailing = {

@@ -78,6 +78,8 @@ interface SaveDao {
     ) ORDER BY pinned DESC, createdAt DESC LIMIT 100""")
     fun search(q: String): Flow<List<SavedItem>>
 
+    @Query("SELECT COALESCE(SUM(timerSeconds), 0) FROM steps WHERE saveId = :saveId") suspend fun timerSecondsTotal(saveId: Long): Int
+
     @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' AND sourceUrl IS NOT NULL ORDER BY createdAt DESC")
     fun withLinks(): Flow<List<SavedItem>>
 

@@ -198,7 +198,12 @@ private fun MonthView(repo: Repository, onOpen: (Long) -> Unit, onAdd: (Long) ->
         }
         if (daySaves.isNotEmpty()) {
             item { Eyebrow("Saved this day · ${daySaves.size}", Modifier.padding(top = 8.dp)) }
-            items(daySaves, key = { "s" + it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
+            items(daySaves, key = { "s" + it.id }) { save ->
+                // When it was saved, and roughly how long the recipe's timed steps take.
+                val secs by androidx.compose.runtime.produceState(0, save.id) { value = repo.saves.timerSecondsTotal(save.id) }
+                val cook = if (secs >= 60) " · ⏱ about ${if (secs >= 3600) "${secs / 3600} h ${secs % 3600 / 60} min" else "${secs / 60} min"} cooking" else ""
+                SaveCard(save, repo, extra = "🕘 Saved " + SimpleDateFormat("HH:mm", Locale.UK).format(save.createdAt) + cook) { RecipeActivity.open(context, save.id) }
+            }
         }
     }
 }
