@@ -64,6 +64,8 @@ fun NoteButton(repo: Repository, saveId: Long, stepPosition: Int? = null, modifi
         modifier = modifier.fillMaxWidth().height(60.dp).pointerInput(saveId, stepPosition) {
             detectTapGestures(
                 onTap = { typing = true },
+                // Recording happens in onPress; this stops a long hold also counting as a tap.
+                onLongPress = { },
                 onPress = {
                     // Only a long hold records; a quick tap opens the text box instead.
                     val released = kotlinx.coroutines.withTimeoutOrNull(350) { tryAwaitRelease() }
