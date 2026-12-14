@@ -26,4 +26,14 @@ class UnitConverterTest {
     @Test fun noAmount() = assertNull(m("Salt and pepper to taste"))
     @Test fun ovenToC() = assertEquals("Bake at 175°C for 30 min.", UnitConverter.convertTemperatures("Bake at 350°F for 30 min.", UnitSystem.METRIC))
     @Test fun ovenToF() = assertEquals("Heat oven to 350°F.", UnitConverter.convertTemperatures("Heat oven to 180 C.", UnitSystem.IMPERIAL))
+
+    // Shapes seen in real recipe-site data.
+    @Test fun nbspBetweenAmountAndUnit() = assertEquals("125 g plain flour", m("1\u00A0cup plain flour"))
+    @Test fun gramsGluedToNumber() = assertEquals("1 ½ cups plain flour", i("200g plain flour"))
+    @Test fun unicodeGlued() = assertEquals("350 ml milk", m("1½ cups milk"))
+    @Test fun teaspoonSalt() = assertEquals("3 g salt", m("1/2 teaspoon salt"))
+    @Test fun butterSoftened() = assertEquals("43 g unsalted butter, softened", m("3 tablespoons unsalted butter, softened"))
+    @Test fun eggsUnchanged() = assertNull(m("2 large eggs"))
+    @Test fun cupWithMetricInBrackets() = assertEquals("120 g all-purpose flour", m("1 cup (120 g) all-purpose flour"))
+    @Test fun metricWithImperialInBrackets() = assertEquals("4 oz butter", i("115 g (4 oz) butter"))
 }

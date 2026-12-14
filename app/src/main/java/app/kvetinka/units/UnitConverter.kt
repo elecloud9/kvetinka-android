@@ -56,6 +56,8 @@ object UnitConverter {
         RegexOption.IGNORE_CASE,
     )
 
+    private val bracket = Regex("""^\(\s*([\d.,/ ½¼¾⅓⅔]+)\s*(g|grams?|kg|ml|l|oz|ounces?|cups?|lbs?)\s*\)""", RegexOption.IGNORE_CASE)
+
     private fun parseNumber(raw: String): Double? {
         val s = raw.trim().replace(',', '.')
         unicodeFractions[s.lastOrNull()]?.let { frac ->
@@ -85,11 +87,20 @@ object UnitConverter {
     /** The line in [system], or null when there's nothing to change. */
     fun convertLine(line: String, system: UnitSystem): String? {
         if (system == UnitSystem.ORIGINAL) return null
-        val m = amountRegex.find(line) ?: return null
+        // Recipe sites often use non-breaking or thin spaces ("1\u00A0cup").
+        val clean = line.replace('\u00A0', ' ').replace('\u2009', ' ').replace('\u202F', ' ')
+        val m = amountRegex.find(clean) ?: return null
         val q1 = parseNumber(m.groupValues[1]) ?: return null
         val q2 = m.groupValues[2].takeIf { it.isNotBlank() }?.let { parseNumber(it) }
         val unit = canonicalUnit(m.groupValues[3]) ?: return null
         val rest = m.groupValues[4].trim()
+        // "1 cup (120 g) flour": the page already gives the other system, so use that.
+        bracket.find(rest)?.let { b ->
+            val bUnit = canonicalUnit(b.groupValues[2])
+            val bMetric = bUnit in setOf("g", "dkg", "kg", "ml", "dl", "l")
+            val wanted = (system == UnitSystem.METRIC && bMetric) || (system == UnitSystem.IMPERIAL && bUnit != null && !bMetric)
+            if (wanted) return "${b.groupValues[1].trim()} ${b.groupValues[2].trim()} ${rest.substring(b.range.last + 1).trim()}".trim()
+        }
         val f1 = convertAmount(q1, unit, rest, system) ?: return null
         val f2 = q2?.let { convertAmount(it, unit, rest, system) }
         val amount = if (f2 != null && f2.second == f1.second) "${f1.first}–${f2.first} ${f1.second}" else "${f1.first} ${f1.second}"

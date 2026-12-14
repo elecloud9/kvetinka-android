@@ -103,7 +103,16 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("✕  Close") }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { showSheet = true }) { Text("Share · Pin  ⋯") }
+                // Filled and in the accent colour so it's easy to spot.
+                androidx.compose.material3.Button(
+                    onClick = { showSheet = true },
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                ) { Text("⤴  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
             }
             Text(
                 s.title,

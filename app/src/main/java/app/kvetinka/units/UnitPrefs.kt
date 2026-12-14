@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 
 /** Units to show recipes in: a default from Settings, and a choice remembered for each recipe. */
 object UnitPrefs {
@@ -34,7 +34,7 @@ object UnitPrefs {
 }
 
 /** The unit system the recipe on screen is shown in. */
-val LocalUnitSystem = staticCompositionLocalOf { UnitSystem.ORIGINAL }
+val LocalUnitSystem = compositionLocalOf { UnitSystem.ORIGINAL }
 
 fun ingredientIn(text: String, system: UnitSystem) = UnitConverter.convertLine(text, system) ?: text
 fun stepIn(text: String, system: UnitSystem) = UnitConverter.convertTemperatures(text, system) ?: text
