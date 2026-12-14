@@ -97,6 +97,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     val steps by repo.saves.steps(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
     var mode by rememberSaveable { mutableStateOf(Mode.RECIPE) }
     var cookIndex by rememberSaveable { mutableIntStateOf(0) }
+    // How much to make: 0.5 = half, 2 = double. Only changes what you see until you make a copy.
+    var factor by rememberSaveable { mutableStateOf(1.0) }
     androidx.activity.compose.BackHandler(enabled = mode == Mode.COOK) { mode = Mode.RECIPE }
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
@@ -213,7 +215,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
-                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, listState, onShowShot = { showShot = true })
+                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true })
                     Mode.COOK -> CookBody(repo, s, steps, cookIndex) { cookIndex = it }
                 }
             }
@@ -255,7 +257,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
 }
 
 @Composable
-private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, list: androidx.compose.foundation.lazy.LazyListState, onShowShot: () -> Unit) {
+private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, list: androidx.compose.foundation.lazy.LazyListState, factor: Double, onFactor: (Double) -> Unit, onShowShot: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Index of the "Method" heading, so a long ingredient list never hides the method.
@@ -265,23 +267,16 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
     val photos = listOfNotNull(s.screenshotPath) + photoNotes.mapNotNull { it.filePath }
     var viewing by remember { mutableStateOf<String?>(null) }
     viewing?.let { ScreenshotViewer(it) { viewing = null } }
-    // Press and hold a line to fix how it was read (text, and the save action).
-    var editing by remember { mutableStateOf<Pair<String, (String) -> Unit>?>(null) }
-    editing?.let { (text, save) ->
-        var value by remember(text) { mutableStateOf(text) }
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text("Fix this line") },
-            text = { androidx.compose.material3.OutlinedTextField(value, { value = it }, minLines = 2) },
-            confirmButton = { TextButton(onClick = { save(value); editing = null }) { Text("Save") } },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { save(""); editing = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
-                    TextButton(onClick = { editing = null }) { Text("Cancel") }
-                }
-            },
-        )
+    // Press and hold a line to change it. Your change is kept next to the original.
+    var changing by remember { mutableStateOf<LineEdit?>(null) }
+    changing?.let { e -> ChangeLineDialog(repo, s.id, e) { changing = null } }
+    var copying by remember { mutableStateOf(false) }
+    if (copying) CopyDialog(repo, s, factor) { newId ->
+        copying = false
+        if (newId != null) RecipeActivity.open(context, newId)
     }
+    var customScale by remember { mutableStateOf(false) }
+    if (customScale) ScaleDialog(s, factor, onDismiss = { customScale = false }) { onFactor(it); customScale = false }
     Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (ingredients.isEmpty() && steps.isEmpty()) {
@@ -296,15 +291,21 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             }
             if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
         }
+        if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
+            item { ScaleRow(s, factor, onFactor, onCustom = { customScale = true }, onCopy = { copying = true }) }
+        }
         if (ingredients.isNotEmpty()) {
             item { SectionTitle("🧂  Ingredients") }
-            itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing) { editing = ing.originalText to { t: String -> scope.launch { repo.editIngredient(ing, t) } } } }
+            itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing, factor) { changing = LineEdit.OfIngredient(ing) } }
+        }
+        if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
+            item { TextButton(onClick = { changing = LineEdit.NewIngredient }) { Text("+ Add ingredient") } }
         }
         if (steps.isNotEmpty()) {
             item { SectionTitle("🍳  Method") }
             itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
                 Column(
-                    Modifier.combinedClickable(onClick = {}, onLongClick = { editing = st.originalText to { t: String -> scope.launch { repo.editStep(st, t) } } }),
+                    Modifier.combinedClickable(onClick = {}, onLongClick = { changing = LineEdit.OfStep(st) }),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text("${i + 1}.  ${app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
@@ -316,6 +317,15 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                             scope.launch { repo.saves.setStepTimer(st.id, secs) }
                         }
                     }
+                }
+            }
+        }
+        if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
+            item {
+                Column {
+                    TextButton(onClick = { changing = LineEdit.NewStep }) { Text("+ Add step") }
+                    Text("Press and hold any ingredient or step to change it. The original stays underneath.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -361,10 +371,11 @@ private fun SectionTitle(text: String) {
 
 /** Your tweak is shown in the tweak colour, with the original kept visible underneath. */
 @Composable
-private fun IngredientLine(ing: Ingredient, onEdit: () -> Unit = {}) {
+private fun IngredientLine(ing: Ingredient, factor: Double = 1.0, onEdit: () -> Unit = {}) {
     val units = app.kvetinka.units.LocalUnitSystem.current
+    val tc = LocalTweakColors.current
     if (ing.tweakText == null) {
-        val shown = app.kvetinka.units.ingredientIn(ing.originalText, units)
+        val shown = app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(ing.originalText, factor), units)
         Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onEdit)) {
             Text("•  $shown", style = MaterialTheme.typography.bodyLarge)
             if (shown != ing.originalText) {
@@ -372,11 +383,11 @@ private fun IngredientLine(ing: Ingredient, onEdit: () -> Unit = {}) {
             }
         }
     } else {
-        val tc = LocalTweakColors.current
-        Surface(shape = RoundedCornerShape(10.dp), color = tc.background, border = BorderStroke(1.dp, tc.border)) {
+        Surface(shape = RoundedCornerShape(10.dp), color = tc.background, border = BorderStroke(1.dp, tc.border),
+            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onEdit)) {
             Column(Modifier.padding(10.dp).fillMaxWidth()) {
-                Text("MY TWEAK", style = MaterialTheme.typography.labelSmall, color = tc.text)
-                Text(app.kvetinka.units.ingredientIn(ing.tweakText, units), style = MaterialTheme.typography.titleMedium, color = tc.text)
+                Text("MY CHANGE", style = MaterialTheme.typography.labelSmall, color = tc.text)
+                Text(app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(ing.tweakText, factor), units), style = MaterialTheme.typography.titleMedium, color = tc.text)
                 Text("Original: ${ing.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

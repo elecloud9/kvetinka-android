@@ -67,6 +67,7 @@ abstract class KvetinkaDatabase : RoomDatabase() {
             Category(name = "Sweets", description = "Desserts and treats", sortOrder = 3),
             Category(name = "Dinner", description = "Weeknight meals and mains", sortOrder = 4),
             Category(name = "Savory", description = "Snacks, sides, and more", sortOrder = 5),
+            Category(name = "Air fryer", description = "Air fryer recipes and conversions", sortOrder = 6),
         )
     }
 }

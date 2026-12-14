@@ -20,6 +20,73 @@ class Repository(private val db: KvetinkaDatabase) {
 
     suspend fun seedIfEmpty() {
         if (db.categories().count() == 0) db.categories().insertAll(KvetinkaDatabase.DEFAULT_CATEGORIES)
+        airFryerCategory()
+    }
+
+    /** The Air fryer category, added for everyone (also on phones set up before it existed). */
+    suspend fun airFryerCategory(): Long =
+        db.categories().byName("Air fryer")?.id ?: db.categories().insert(
+            Category(name = "Air fryer", description = "Air fryer recipes and conversions", sortOrder = db.categories().maxSort() + 1)
+        )
+
+    /** Change a line your way: the original is kept and shown underneath. Blank clears the change. */
+    suspend fun tweakIngredient(ing: Ingredient, text: String?) =
+        db.saves().updateIngredient(ing.copy(tweakText = text?.trim()?.takeIf { it.isNotEmpty() && it != ing.originalText }))
+
+    suspend fun tweakStep(step: Step, text: String?, timerMinutes: Int?) =
+        db.saves().updateStep(step.copy(
+            tweakText = text?.trim()?.takeIf { it.isNotEmpty() && it != step.originalText },
+            timerSeconds = timerMinutes?.takeIf { it > 0 }?.let { it * 60 },
+        ))
+
+    suspend fun addIngredient(saveId: Long, text: String) {
+        val pos = (db.saves().ingredientsOnce(saveId).maxOfOrNull { it.position } ?: -1) + 1
+        db.saves().insertIngredients(listOf(Ingredient(saveId = saveId, position = pos, originalText = text.trim())))
+    }
+
+    suspend fun addStep(saveId: Long, text: String, timerMinutes: Int?) {
+        val steps = db.saves().stepsOnce(saveId)
+        val pos = (steps.maxOfOrNull { it.position } ?: -1) + 1
+        val stage = steps.lastOrNull()?.stage ?: CookStage.COOK
+        db.saves().insertSteps(listOf(Step(saveId = saveId, position = pos, stage = stage, title = "", originalText = text.trim(),
+            timerSeconds = timerMinutes?.takeIf { it > 0 }?.let { it * 60 })))
+    }
+
+    /**
+     * Makes your own copy of a recipe: amounts scaled by [factor], your tweaks kept as the new
+     * text, and optionally converted for the air fryer. The original is left as it was.
+     */
+    suspend fun copyRecipe(id: Long, factor: Double, airFryer: Boolean): Long? {
+        val src = db.saves().get(id) ?: return null
+        val suffix = listOfNotNull(
+            if (factor != 1.0) app.kvetinka.scale.Scaler.label(factor) else null,
+            if (airFryer) "air fryer" else null,
+        ).joinToString(", ").ifEmpty { "my version" }
+        val servings = src.servings?.let { sv ->
+            app.kvetinka.scale.Scaler.servingsNumber(sv)?.let { n ->
+                val scaled = Math.round(n * factor).toInt().coerceAtLeast(1)
+                sv.replaceFirst(n.toString(), scaled.toString())
+            } ?: sv
+        }
+        val newId = db.saves().insert(src.copy(
+            id = 0,
+            title = "${src.title} ($suffix)",
+            servings = servings,
+            categoryId = if (airFryer) airFryerCategory() else src.categoryId,
+            favorite = false, pinned = false,
+            createdAt = System.currentTimeMillis(), lastOpenedAt = null,
+        ))
+        db.saves().insertIngredients(db.saves().ingredientsOnce(id).map {
+            Ingredient(saveId = newId, position = it.position,
+                originalText = app.kvetinka.scale.Scaler.scaleLine(it.tweakText ?: it.originalText, factor))
+        })
+        db.saves().insertSteps(db.saves().stepsOnce(id).map {
+            val text = it.tweakText ?: it.originalText
+            Step(saveId = newId, position = it.position, stage = it.stage, title = it.title,
+                originalText = if (airFryer) app.kvetinka.scale.AirFryer.step(text) else text,
+                timerSeconds = if (airFryer) app.kvetinka.scale.AirFryer.timerSeconds(it.timerSeconds) else it.timerSeconds)
+        })
+        return newId
     }
 
     /** Quick save from the share sheet. Extraction and screenshots are filled in later. */
