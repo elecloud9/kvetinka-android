@@ -69,5 +69,7 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.jsoup)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

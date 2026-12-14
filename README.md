@@ -25,7 +25,7 @@ This is the first scaffold:
 ## Roadmap
 
 1. Recipe screen (04) with tweaks, notes, photos and "+ To buy"
-2. Extraction: schema.org JSON-LD first, then Gemini, then ML Kit OCR for screenshots and cookbooks
+2. Extraction: ~~schema.org JSON-LD~~ (done), then Gemini (cloud, or on-device on supported phones), then ML Kit OCR for screenshots and cookbooks, plus a review screen to correct results before saving
 3. Cooking mode (05, 06) with stages and timers
 4. To buy (07), review unused saves (09) and archive search (10)
 5. Save as idea with a required category (11)

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import app.kvetinka.KvetinkaApplication
 import app.kvetinka.data.SaveKind
+import app.kvetinka.extract.RecipeExtractor
 import app.kvetinka.ui.Eyebrow
 import app.kvetinka.ui.KCard
 import app.kvetinka.ui.theme.KvetinkaTheme
@@ -56,14 +57,39 @@ class QuickSaveActivity : ComponentActivity() {
                     onDismiss = { finish() },
                     onSave = { kind ->
                         lifecycleScope.launch {
-                            // TODO: copy the image into filesDir/screenshots, run extraction for RECIPE,
-                            // and open the category picker (screen 11) for IDEA.
-                            repo.quickSave(kind, shared.title, shared.url)
-                            Toast.makeText(this@QuickSaveActivity, "Saved to Kvetinka", Toast.LENGTH_SHORT).show()
+                            val msg = if (kind == SaveKind.RECIPE && shared.url != null) {
+                                extractAndSave(repo, shared)
+                            } else {
+                                // TODO: copy the image into filesDir/screenshots, and open the
+                                // category picker (screen 11) for IDEA.
+                                repo.quickSave(kind, shared.title, shared.url)
+                                "Saved to Kvetinka"
+                            }
+                            Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
                             finish()
                         }
                     },
                 )
+            }
+        }
+    }
+
+    private suspend fun extractAndSave(repo: app.kvetinka.data.Repository, shared: Shared): String {
+        val url = shared.url!!
+        Toast.makeText(this, "Reading the recipe…", Toast.LENGTH_SHORT).show()
+        return when (val result = RecipeExtractor.fromUrl(url)) {
+            is RecipeExtractor.Result.Found -> {
+                val r = result.recipe
+                repo.saveExtracted(r, url)
+                "Recipe saved: ${r.ingredients.size} ingredients, ${r.steps.size} steps"
+            }
+            RecipeExtractor.Result.NoRecipeData -> {
+                repo.quickSave(SaveKind.PIN, shared.title, url)
+                "No recipe data on this page yet, so the link was pinned to your Inbox"
+            }
+            is RecipeExtractor.Result.Failed -> {
+                repo.quickSave(SaveKind.PIN, shared.title, url)
+                "Couldn't open the page, so the link was pinned to your Inbox"
             }
         }
     }

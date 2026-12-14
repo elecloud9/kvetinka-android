@@ -21,7 +21,44 @@ class Repository(private val db: KvetinkaDatabase) {
             )
         )
 
+    /** Saves a recipe found by extraction, with its ingredients and stage-sorted steps. */
+    suspend fun saveExtracted(r: app.kvetinka.extract.SchemaRecipeParser.Recipe, url: String): Long {
+        val categoryId = guessCategory(r.categoryHints + r.title)?.let { db.categories().byName(it)?.id }
+        val id = db.saves().insert(
+            SavedItem(
+                kind = SaveKind.RECIPE,
+                title = r.title,
+                sourceUrl = url,
+                sourceName = r.siteName ?: hostOf(url),
+                servings = r.servings,
+                categoryId = categoryId,
+                caloriesKcal = r.caloriesKcal,
+                proteinGrams = r.proteinGrams,
+            )
+        )
+        db.saves().insertIngredients(r.ingredients.mapIndexed { i, t -> Ingredient(saveId = id, position = i, originalText = t) })
+        db.saves().insertSteps(r.steps.mapIndexed { i, s ->
+            Step(saveId = id, position = i, stage = s.stage, title = s.title, originalText = s.text, timerSeconds = s.timerSeconds)
+        })
+        return id
+    }
+
     companion object {
+        /** Maps the site's own category words onto the starting Kvetinka categories. */
+        fun guessCategory(hints: List<String>): String? {
+            val text = hints.joinToString(" ").lowercase()
+            val rules = listOf(
+                "Breakfast" to listOf("breakfast", "brunch", "pancake", "porridge", "granola"),
+                "Baking" to listOf("bread", "cake", "loaf", "bake", "baking", "muffin", "pastry", "pastries", "bun", "roll", "scone", "pie crust"),
+                "Sweets" to listOf("dessert", "sweet", "cookie", "biscuit", "candy", "chocolate", "pudding", "treat"),
+                "Dinner" to listOf("dinner", "main course", "main dish", "mains", "entree", "supper", "stew", "curry", "pasta"),
+                "Savory" to listOf("snack", "side", "appetizer", "starter", "savory", "savoury", "salad", "soup"),
+                "Diet idea" to listOf("diet", "low carb", "low-carb", "keto", "high protein", "healthy", "vegan"),
+            )
+            return rules.firstOrNull { (_, words) -> words.any { w -> Regex("\\b${Regex.escape(w)}s?\\b").containsMatchIn(text) } }?.first
+        }
+
+
         fun hostOf(url: String): String? =
             runCatching { java.net.URI(url).host?.removePrefix("www.") }.getOrNull()
     }
