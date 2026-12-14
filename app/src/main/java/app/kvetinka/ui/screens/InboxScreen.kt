@@ -37,6 +37,24 @@ import app.kvetinka.ui.recipe.RecipeActivity
 import app.kvetinka.ui.SunflowerArt
 import androidx.compose.foundation.layout.height
 
+private enum class Period(val label: String) { TODAY("Today"), WEEK("This week"), MONTH("This month"), ALL("All") }
+
+/** Start of the period in millis, in the phone's time zone. */
+private fun Period.since(): Long {
+    val cal = java.util.Calendar.getInstance()
+    cal.set(java.util.Calendar.HOUR_OF_DAY, 0); cal.set(java.util.Calendar.MINUTE, 0)
+    cal.set(java.util.Calendar.SECOND, 0); cal.set(java.util.Calendar.MILLISECOND, 0)
+    when (this) {
+        Period.TODAY -> {}
+        Period.WEEK -> cal.set(java.util.Calendar.DAY_OF_WEEK, cal.firstDayOfWeek)
+        Period.MONTH -> cal.set(java.util.Calendar.DAY_OF_MONTH, 1)
+        Period.ALL -> return 0L
+    }
+    return cal.timeInMillis
+}
+
+private const val RECENT_LIMIT = 5
+
 private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("Favorites"), TO_TRY("To try"), TRIED("Tried") }
 
 /** Screen 03 · Kvetinka inbox. */
@@ -46,6 +64,10 @@ fun InboxScreen(repo: Repository) {
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     val context = androidx.compose.ui.platform.LocalContext.current
     var filter by rememberSaveable { mutableStateOf(InboxFilter.INBOX) }
+    // Main page shows the 5 newest saves; "See all" opens the full list by period.
+    var seeAll by rememberSaveable { mutableStateOf(false) }
+    var period by rememberSaveable { mutableStateOf(Period.WEEK) }
+    androidx.activity.compose.BackHandler(enabled = seeAll && !app.kvetinka.ui.Selection.active) { seeAll = false }
     var showTip by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(saves.isNotEmpty()) {
         if (saves.isNotEmpty() && app.kvetinka.ui.Onboarding.firstTime(context, "hold_to_organise")) showTip = true
@@ -94,7 +116,28 @@ fun InboxScreen(repo: Repository) {
             item { Eyebrow("Pinned · cooked regularly", Modifier.padding(top = 6.dp)) }
             items(pinned, key = { "p" + it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
         }
-        item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
+        val others = shown.filterNot { it.pinned }
+        val listed = if (seeAll) others.filter { it.createdAt >= period.since() } else others.take(RECENT_LIMIT)
+        if (seeAll) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    androidx.compose.material3.TextButton(onClick = { seeAll = false }) { Text("‹ Recent") }
+                    Period.entries.forEach { p ->
+                        FilterChip(
+                            selected = period == p,
+                            onClick = { period = p },
+                            label = { Text(p.label, maxLines = 1, softWrap = false) },
+                        )
+                    }
+                }
+            }
+            item { Eyebrow("${period.label} · ${listed.size} saves", Modifier.padding(top = 2.dp)) }
+        } else {
+            item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
+        }
         if (shown.isEmpty()) {
             item { SunflowerArt(Modifier.fillMaxWidth().height(180.dp)) }
             item {
@@ -105,7 +148,24 @@ fun InboxScreen(repo: Repository) {
                 )
             }
         }
-        items(shown.filterNot { it.pinned }, key = { it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
+        if (seeAll && listed.isEmpty() && shown.isNotEmpty()) {
+            item {
+                Text(
+                    "No saves ${if (period == Period.TODAY) "today" else period.label.lowercase()}. Try a longer period.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(listed, key = { it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
+        if (!seeAll && others.size > RECENT_LIMIT) {
+            item {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { seeAll = true; period = Period.WEEK },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("See all ${others.size} saves · by day, week or month") }
+            }
+        }
         item { KCard("📷  Scan or snap", "Photograph a recipe, choose a photo, or snap your food", onClick = { scanning = true }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }

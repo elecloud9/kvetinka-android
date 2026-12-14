@@ -38,7 +38,8 @@ fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
     androidx.compose.runtime.LaunchedEffect(tab) { Selection.clear() }
     // First run: a short tour of where to tap.
-    var touring by rememberSaveable { mutableStateOf(!Onboarding.seen(androidx.compose.ui.platform.LocalContext.current)) }
+    val appCtx = androidx.compose.ui.platform.LocalContext.current
+    var touring by rememberSaveable { mutableStateOf(!Onboarding.seen(appCtx)) }
     if (touring) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         OnboardingTour { Onboarding.markSeen(ctx); touring = false }
