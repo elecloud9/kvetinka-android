@@ -1,6 +1,14 @@
 package app.kvetinka.data
 
 class Repository(private val db: KvetinkaDatabase) {
+    /** Writes everything to the main database file, so a backup copy is complete. */
+    fun checkpoint() {
+        db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+    }
+
+    /** Closes the database before a restore replaces it. */
+    fun close() = db.close()
+
     val saves get() = db.saves()
     val categories get() = db.categories()
 

@@ -130,6 +130,9 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         item { Eyebrow("🌻 Kitchen helper", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.assistant.HelperSettings() }
 
+        item { Eyebrow("☁️ Backup", Modifier.padding(top = 8.dp)) }
+        item { app.kvetinka.backup.BackupSettings() }
+
         item { Eyebrow("Security", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.security.AppLockSetting() }
 
@@ -146,9 +149,7 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         }
 
         item { Eyebrow("Coming soon", Modifier.padding(top = 8.dp)) }
-        item { KCard("Backup and restore", "One file you can email or keep on Drive") }
-        item { KCard("AI helper", "Gemini key, or on-device AI on supported phones") }
-        item { KCard("Language", "English, Slovak and Czech, plus Translate recipe") }
+        item { KCard("Language", "Slovak and Czech menus for the whole app") }
 
         item { Eyebrow("About", Modifier.padding(top = 8.dp)) }
         item {

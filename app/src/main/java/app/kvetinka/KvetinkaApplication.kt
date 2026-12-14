@@ -25,5 +25,12 @@ class KvetinkaApplication : Application() {
         app.kvetinka.timers.TimerBubble.load(this)
         repository = Repository(KvetinkaDatabase.create(this))
         appScope.launch { repository.seedIfEmpty() }
+        // Automatic backup when you leave the app, if one is due.
+        app.kvetinka.backup.Backup.load(this)
+        androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
+                appScope.launch { app.kvetinka.backup.Backup.backUpIfDue(this@KvetinkaApplication) }
+            }
+        })
     }
 }
