@@ -142,6 +142,9 @@ data class ToBuyItem(
 )
 
 /** One picture in the Photos library, and the save it belongs to. */
+/** A note together with the title of the recipe it belongs to (for the Notes screen). */
+data class NoteWithRecipe(@androidx.room.Embedded val note: Note, val recipeTitle: String)
+
 data class PhotoItem(val saveId: Long, val title: String, val path: String, val createdAt: Long)
 
 /** A calendar reminder (screens 12–14). [repeatRule]: NONE, DAILY, WEEKLY or MONTHLY. */

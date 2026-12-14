@@ -34,6 +34,7 @@ import app.kvetinka.ui.recipe.RecipeActivity
 import kotlinx.coroutines.launch
 
 private const val PHOTOS = -2L
+private const val NOTES = -3L
 private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
@@ -47,6 +48,11 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
         PhotosScreen(repo) { open = null }
         return
     }
+    if (current == NOTES) {
+        BackHandler { open = null }
+        NotesScreen(repo) { open = null }
+        return
+    }
     if (current != null) {
         BackHandler { open = null }
         CategoryDetail(repo, if (current == UNCATEGORIZED) null else current, openName) { open = null }
@@ -56,6 +62,8 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
     val uncategorized by repo.saves.uncategorizedCount().collectAsStateWithLifecycle(initialValue = 0)
     val photoFlow = remember { repo.saves.photos() }
     val photoCount = photoFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
+    val noteFlow = remember { repo.saves.allNotes() }
+    val noteCount = noteFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
     var newCat by remember { mutableStateOf(false) }
     if (newCat) {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -89,6 +97,7 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
             }
         }
         item { KCard("📷  Photos", "Every food photo, scan and screenshot", "${photoCount}  ›", onClick = { open = PHOTOS }) }
+        item { KCard("📝  Notes", "All your cooking notes, typed and voice", "${noteCount}  ›", onClick = { open = NOTES }) }
         items(cats, key = { it.id }) { c ->
             KCard(categoryIcon(c.name) + "  " + c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
         }

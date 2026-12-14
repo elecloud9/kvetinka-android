@@ -21,6 +21,13 @@ interface SaveDao {
            ORDER BY createdAt DESC"""
     )
     fun photos(): Flow<List<PhotoItem>>
+    /** Every typed and voice note across all recipes, newest first, with its recipe's title. */
+    @Query(
+        """SELECT n.*, s.title AS recipeTitle FROM notes n JOIN saves s ON s.id = n.saveId
+           WHERE n.kind != 'PHOTO' AND s.status != 'ARCHIVED'
+           ORDER BY n.createdAt DESC"""
+    )
+    fun allNotes(): Flow<List<NoteWithRecipe>>
     @androidx.room.Delete suspend fun delete(item: SavedItem)
     @Query("SELECT * FROM notes WHERE saveId = :saveId") suspend fun notesOnce(saveId: Long): List<Note>
     @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind != 'PHOTO' ORDER BY createdAt DESC") fun cookingNotes(saveId: Long): Flow<List<Note>>

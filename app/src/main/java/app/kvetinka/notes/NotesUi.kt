@@ -129,7 +129,7 @@ fun NotesList(repo: Repository, saveId: Long, onlyStep: Int? = null) {
 }
 
 @Composable
-private fun NoteRow(repo: Repository, note: Note) {
+internal fun NoteRow(repo: Repository, note: Note) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
