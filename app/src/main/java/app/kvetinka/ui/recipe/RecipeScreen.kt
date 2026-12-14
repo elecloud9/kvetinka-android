@@ -260,11 +260,11 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
         }
         if (ingredients.isNotEmpty()) {
-            item { SectionTitle("Ingredients") }
+            item { SectionTitle("🧂  Ingredients") }
             itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing) { editing = ing.originalText to { t: String -> scope.launch { repo.editIngredient(ing, t) } } } }
         }
         if (steps.isNotEmpty()) {
-            item { SectionTitle("Method") }
+            item { SectionTitle("🍳  Method") }
             itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
                 Column(
                     Modifier.combinedClickable(onClick = {}, onLongClick = { editing = st.originalText to { t: String -> scope.launch { repo.editStep(st, t) } } }),
@@ -283,12 +283,12 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             }
         }
         if (photos.isNotEmpty()) {
-            item { SectionTitle("Photos") }
+            item { SectionTitle("📷  Photos") }
             item { PhotoStrip(photos) { viewing = it } }
         }
-        item { SectionTitle("Nutrition") }
+        item { SectionTitle("🥦  Nutrition") }
         item { NutritionSection(repo, s) }
-        item { SectionTitle("My notes") }
+        item { SectionTitle("📝  My notes") }
         item { app.kvetinka.notes.NoteButton(repo, s.id) }
         item { app.kvetinka.notes.NotesList(repo, s.id) }
         s.sourceUrl?.let { url ->

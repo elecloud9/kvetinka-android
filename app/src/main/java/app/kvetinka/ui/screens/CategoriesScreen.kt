@@ -90,13 +90,13 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
         }
         item { KCard("📷  Photos", "Every food photo, scan and screenshot", "${photoCount}  ›", onClick = { open = PHOTOS }) }
         items(cats, key = { it.id }) { c ->
-            KCard(c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
+            KCard(categoryIcon(c.name) + "  " + c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
         }
         item {
-            KCard("Uncategorized", "Saves still waiting for a category", "$uncategorized  ›",
+            KCard("🗂  Uncategorized", "Saves still waiting for a category", "$uncategorized  ›",
                 onClick = { open = UNCATEGORIZED; openName = "Uncategorized" })
         }
-        item { KCard("+ New category", "Make your own, e.g. Christmas baking", onClick = { newCat = true }) }
+        item { KCard("➕  New category", "Make your own, e.g. Christmas baking", onClick = { newCat = true }) }
         item { KCard("Search archive", "Coming soon") }
     }
 }
@@ -136,5 +136,23 @@ fun PlaceholderScreen(eyebrow: String, title: String, body: String) {
     Column(Modifier.fillMaxSize().padding(top = 24.dp)) {
         ScreenHeader(eyebrow, title)
         Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A small cooking picture for each category, guessed from its name. */
+internal fun categoryIcon(name: String): String {
+    val n = name.lowercase()
+    return when {
+        Regex("breakfast|raňajk|snídan").containsMatchIn(n) -> "🥞"
+        Regex("diet|light|salad|šalát|zdrav").containsMatchIn(n) -> "🥗"
+        Regex("bak|bread|chlieb|pečiv|cake|koláč").containsMatchIn(n) -> "🥐"
+        Regex("sweet|dessert|sladk|cookie|christmas|vianoc").containsMatchIn(n) -> "🍰"
+        Regex("dinner|lunch|main|obed|večer").containsMatchIn(n) -> "🍲"
+        Regex("savou?ry|snack|side|slan").containsMatchIn(n) -> "🧀"
+        Regex("soup|polievk").containsMatchIn(n) -> "🥣"
+        Regex("drink|nápoj|cocktail").containsMatchIn(n) -> "🍹"
+        Regex("fish|ryb|seafood").containsMatchIn(n) -> "🐟"
+        Regex("meat|mäso|chicken|kur").containsMatchIn(n) -> "🍗"
+        else -> "🍴"
     }
 }

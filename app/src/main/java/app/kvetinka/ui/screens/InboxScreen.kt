@@ -55,7 +55,7 @@ private fun Period.since(): Long {
 
 private const val RECENT_LIMIT = 5
 
-private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("Favorites"), TO_TRY("To try"), TRIED("Tried") }
+private enum class InboxFilter(val label: String) { INBOX("📥 Inbox"), FAVORITES("⭐ Favorites"), TO_TRY("🥄 To try"), TRIED("✅ Tried") }
 
 /** Screen 03 · Kvetinka inbox. */
 @Composable
@@ -209,15 +209,15 @@ internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
 }
 
 internal fun subtitleOf(s: SavedItem) = listOfNotNull(
-    when (s.status) { SaveStatus.TO_TRY -> "To try"; SaveStatus.TRIED -> "Tried ✓"; else -> null },
+    when (s.status) { SaveStatus.TO_TRY -> "🥄 To try"; SaveStatus.TRIED -> "✅ Tried"; else -> null },
     s.sourceName,
 ).joinToString(" · ").ifBlank { null }
 
 internal fun tagOf(kind: SaveKind) = when (kind) {
-    SaveKind.PIN -> "For later"
-    SaveKind.SCREENSHOT -> "Screenshot"
-    SaveKind.RECIPE -> "Recipe"
-    SaveKind.IDEA -> "Idea"
+    SaveKind.PIN -> "🔖 For later"
+    SaveKind.SCREENSHOT -> "📸 Screenshot"
+    SaveKind.RECIPE -> "🍳 Recipe"
+    SaveKind.IDEA -> "💡 Idea"
     SaveKind.SCAN -> "Scan"
 }
 

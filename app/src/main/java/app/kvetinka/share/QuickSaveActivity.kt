@@ -233,7 +233,7 @@ private fun QuickSaveSheet(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                androidx.compose.material3.FilterChip(selected = toTry, onClick = { toTry = !toTry }, label = { Text("To try") })
+                androidx.compose.material3.FilterChip(selected = toTry, onClick = { toTry = !toTry }, label = { Text("🥄 To try") })
                 categories.forEach { c ->
                     androidx.compose.material3.FilterChip(
                         selected = categoryId == c.id,

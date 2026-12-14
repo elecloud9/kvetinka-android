@@ -167,11 +167,13 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
             Eyebrow("Mark as", Modifier.padding(top = 4.dp))
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(SaveStatus.INBOX to "Inbox", SaveStatus.TO_TRY to "To try", SaveStatus.TRIED to "Tried ✓").forEach { (st, label) ->
+                // To try and Tried switch on and off: tapping the lit one again puts the save back in the Inbox.
+                listOf(SaveStatus.TO_TRY to "🥄 To try", SaveStatus.TRIED to "✅ Tried").forEach { (st, label) ->
+                    val on = saves.isNotEmpty() && saves.all { it.status == st }
                     FilterChip(
-                        selected = saves.isNotEmpty() && saves.all { it.status == st },
-                        onClick = { scope.launch { repo.saves.setStatus(ids, st) } },
-                        label = { Text(label) },
+                        selected = on,
+                        onClick = { scope.launch { repo.saves.setStatus(ids, if (on) SaveStatus.INBOX else st) } },
+                        label = { Text(label, maxLines = 1) },
                     )
                 }
                 val allFav = saves.isNotEmpty() && saves.all { it.favorite }
