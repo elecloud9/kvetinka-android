@@ -32,6 +32,7 @@ import app.kvetinka.ui.KCard
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import app.kvetinka.ui.ScreenHeader
+import app.kvetinka.ui.recipe.RecipeActivity
 import app.kvetinka.ui.SunflowerArt
 import androidx.compose.foundation.layout.height
 
@@ -42,6 +43,7 @@ private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("F
 fun InboxScreen(repo: Repository) {
     val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
+    val context = androidx.compose.ui.platform.LocalContext.current
     var filter by rememberSaveable { mutableStateOf(InboxFilter.INBOX) }
     // Until the recipe screen (04) exists, tapping a save opens its Share options.
     var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -82,7 +84,7 @@ fun InboxScreen(repo: Repository) {
         val pinned = shown.filter { it.pinned }
         if (pinned.isNotEmpty()) {
             item { Eyebrow("Pinned · cooked regularly", Modifier.padding(top = 6.dp)) }
-            items(pinned, key = { "p" + it.id }) { save -> SaveCard(save, repo) { sharing = save.id } }
+            items(pinned, key = { "p" + it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
         }
         item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
         if (shown.isEmpty()) {
@@ -95,7 +97,7 @@ fun InboxScreen(repo: Repository) {
                 )
             }
         }
-        items(shown.filterNot { it.pinned }, key = { it.id }) { save -> SaveCard(save, repo) { sharing = save.id } }
+        items(shown.filterNot { it.pinned }, key = { it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
         item { KCard("📷  Scan or snap", "Photograph a recipe, choose a photo, or snap your food", onClick = { scanning = true }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }

@@ -1,0 +1,306 @@
+package app.kvetinka.ui.recipe
+
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.kvetinka.R
+import app.kvetinka.data.CookStage
+import app.kvetinka.data.Ingredient
+import app.kvetinka.data.Repository
+import app.kvetinka.data.SavedItem
+import app.kvetinka.data.Step
+import app.kvetinka.sharing.ShareRecipeSheet
+import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.theme.LocalIsDark
+import app.kvetinka.ui.theme.LocalTweakColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+private enum class Mode { RECIPE, COOK }
+
+@Composable
+fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
+    val save by repo.saves.byId(saveId).collectAsStateWithLifecycle(initialValue = null)
+    val ingredients by repo.saves.ingredients(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
+    val steps by repo.saves.steps(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
+    var mode by rememberSaveable { mutableStateOf(Mode.RECIPE) }
+    var showSheet by remember { mutableStateOf(false) }
+    var showShot by remember { mutableStateOf(false) }
+    LaunchedEffect(saveId) { repo.saves.markOpened(saveId) }
+
+    val s = save ?: return
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Faded orb behind the recipe.
+        Image(
+            painterResource(R.mipmap.ic_launcher_foreground),
+            contentDescription = null,
+            alpha = if (LocalIsDark.current) 0.08f else 0.06f,
+            modifier = Modifier.align(Alignment.Center).size(360.dp),
+        )
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onClose) { Text("✕  Close") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { showSheet = true }) { Text("Share · Pin  ⋯") }
+            }
+            Text(
+                s.title,
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            listOfNotNull(s.servings, s.sourceName).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
+                Text(it, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                FilterChip(selected = mode == Mode.RECIPE, onClick = { mode = Mode.RECIPE }, label = { Text("Recipe") })
+                if (steps.isNotEmpty()) {
+                    FilterChip(selected = mode == Mode.COOK, onClick = { mode = Mode.COOK }, label = { Text("Cook step by step") })
+                }
+                if (s.screenshotPath != null) {
+                    FilterChip(selected = false, onClick = { showShot = true }, label = { Text("🖼 Original") })
+                }
+            }
+            Box(Modifier.weight(1f)) {
+                when (mode) {
+                    Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, onShowShot = { showShot = true })
+                    Mode.COOK -> CookBody(repo, s, steps)
+                }
+            }
+            RunningTimersBar()
+        }
+    }
+    if (showSheet) ShareRecipeSheet(s, repo) { showSheet = false }
+    if (showShot && s.screenshotPath != null) ScreenshotViewer(s.screenshotPath) { showShot = false }
+}
+
+@Composable
+private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, onShowShot: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (ingredients.isEmpty() && steps.isEmpty()) {
+            item {
+                Text(
+                    if (s.screenshotPath != null) "Kvetinka couldn't read a recipe in this one yet. Tap Original to see it full screen."
+                    else "Only the link is saved so far. Open the original to read it.",
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                )
+            }
+            if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
+        }
+        if (ingredients.isNotEmpty()) {
+            item { SectionTitle("Ingredients") }
+            itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing) }
+        }
+        if (steps.isNotEmpty()) {
+            item { SectionTitle("Method") }
+            itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("${i + 1}.  ${st.tweakText ?: st.originalText}", style = MaterialTheme.typography.bodyLarge)
+                    if (st.tweakText != null) {
+                        Text("Original: ${st.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (st.timerSeconds != null) {
+                        TimerButtons("${s.title} · step ${i + 1}", st.timerSeconds, large = false) { secs ->
+                            scope.launch { repo.saves.setStepTimer(st.id, secs) }
+                        }
+                    }
+                }
+            }
+        }
+        s.sourceUrl?.let { url ->
+            item {
+                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }) {
+                    Text("Open original source  ↗")
+                }
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
+}
+
+/** Your tweak is shown in the tweak colour, with the original kept visible underneath. */
+@Composable
+private fun IngredientLine(ing: Ingredient) {
+    if (ing.tweakText == null) {
+        Text("•  ${ing.originalText}", style = MaterialTheme.typography.bodyLarge)
+    } else {
+        val tc = LocalTweakColors.current
+        Surface(shape = RoundedCornerShape(10.dp), color = tc.background, border = BorderStroke(1.dp, tc.border)) {
+            Column(Modifier.padding(10.dp).fillMaxWidth()) {
+                Text("MY TWEAK", style = MaterialTheme.typography.labelSmall, color = tc.text)
+                Text(ing.tweakText, style = MaterialTheme.typography.titleMedium, color = tc.text)
+                Text("Original: ${ing.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** One step at a time, big and centred, with its timer. */
+@Composable
+private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>) {
+    val scope = rememberCoroutineScope()
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val i = index.coerceIn(0, steps.lastIndex)
+    val st = steps[i]
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        ) {
+            CookStage.entries.filter { stage -> steps.any { it.stage == stage } }.forEach { stage ->
+                FilterChip(
+                    selected = st.stage == stage,
+                    onClick = { index = steps.indexOfFirst { it.stage == stage } },
+                    label = { Text(stageLabel(stage)) },
+                )
+            }
+        }
+        Eyebrow("Step ${i + 1} of ${steps.size}  /  ${stageLabel(st.stage)}", Modifier.padding(top = 12.dp))
+        if (st.title.isNotBlank()) Text(st.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            st.tweakText ?: st.originalText,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 18.dp),
+        )
+        TimerButtons("${s.title} · step ${i + 1}", st.timerSeconds, large = true) { secs ->
+            scope.launch { repo.saves.setStepTimer(st.id, secs) }
+        }
+        steps.getOrNull(i + 1)?.let { next ->
+            Eyebrow("Up next", Modifier.padding(top = 22.dp))
+            Text(next.tweakText ?: next.originalText, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = { index = (i - 1).coerceAtLeast(0) }, enabled = i > 0, modifier = Modifier.weight(1f).height(60.dp)) {
+                Text("‹  Previous")
+            }
+            Button(onClick = { index = (i + 1).coerceAtMost(steps.lastIndex) }, enabled = i < steps.lastIndex, modifier = Modifier.weight(1f).height(60.dp)) {
+                Text("Next  ›")
+            }
+        }
+    }
+}
+
+private fun stageLabel(stage: CookStage) = when (stage) {
+    CookStage.GATHER -> "Gather"
+    CookStage.PREP -> "Prep"
+    CookStage.DRY_WET -> "Dry / Wet"
+    CookStage.COMBINE -> "Combine"
+    CookStage.COOK -> "Cook"
+    CookStage.FINISH -> "Finish"
+}
+
+@Composable
+private fun rememberImage(path: String, maxSide: Int): ImageBitmap? {
+    val context = LocalContext.current
+    val state = produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val f = File(context.filesDir, path)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(f.path, bounds)
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    return state.value
+}
+
+@Composable
+private fun ShotPreview(path: String, onClick: () -> Unit) {
+    val img = rememberImage(path, 1200) ?: return
+    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp)) {
+        Image(img, contentDescription = "Saved screenshot", contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun ScreenshotViewer(path: String, onDismiss: () -> Unit) {
+    val img = rememberImage(path, 2400)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize()) {
+                if (img != null) {
+                    Image(
+                        img,
+                        contentDescription = "Saved screenshot",
+                        contentScale = ContentScale.FillWidth,
+                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    )
+                }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Text("✕  Close") }
+            }
+        }
+    }
+}

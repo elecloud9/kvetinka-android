@@ -11,6 +11,9 @@ interface SaveDao {
     @Insert suspend fun insert(item: SavedItem): Long
     @Update suspend fun update(item: SavedItem)
 
+    /** Remembers your own time for a step, so next time it's one tap. */
+    @Query("UPDATE steps SET timerSeconds = :seconds WHERE id = :stepId") suspend fun setStepTimer(stepId: Long, seconds: Int)
+    @Query("UPDATE saves SET lastOpenedAt = :at WHERE id = :id") suspend fun markOpened(id: Long, at: Long = System.currentTimeMillis())
     @Query("UPDATE saves SET favorite = :favorite WHERE id = :id") suspend fun setFavorite(id: Long, favorite: Boolean)
     @Query("UPDATE saves SET pinned = :pinned WHERE id = :id") suspend fun setPinned(id: Long, pinned: Boolean)
 

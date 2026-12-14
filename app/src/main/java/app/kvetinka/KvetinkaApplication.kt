@@ -16,6 +16,7 @@ class KvetinkaApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         app.kvetinka.ui.theme.ThemePrefs.load(this)
+        app.kvetinka.timers.KitchenTimers.createChannel(this)
         repository = Repository(KvetinkaDatabase.create(this))
         appScope.launch { repository.seedIfEmpty() }
     }
