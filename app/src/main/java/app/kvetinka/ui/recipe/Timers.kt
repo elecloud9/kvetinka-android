@@ -53,13 +53,53 @@ import kotlinx.coroutines.launch
 fun rememberTimerStarter(): (label: String, seconds: Int) -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    var soundWarning by remember { mutableStateOf<String?>(null) }
+    soundWarning?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { soundWarning = null },
+            title = { Text("🔔 Turn the sound up") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = {
+                    soundWarning = null
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.provider.Settings.Panel.ACTION_VOLUME))
+                    }
+                }) { Text("Volume") }
+            },
+            dismissButton = { TextButton(onClick = { soundWarning = null }) { Text("OK") } },
+        )
+    }
     return remember(context) {
         { label, seconds ->
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             KitchenTimers.start(context, label, seconds)
+            soundWarning = SoundCheck.warning(context)
         }
+    }
+}
+
+/** Checks that a timer will actually be heard. Asks once per app session at most. */
+object SoundCheck {
+    private var shown = false
+
+    fun warning(context: android.content.Context): String? {
+        if (shown) return null
+        val am = context.getSystemService(android.media.AudioManager::class.java)
+        val alarm = am.getStreamVolume(android.media.AudioManager.STREAM_ALARM)
+        val nm = context.getSystemService(android.app.NotificationManager::class.java)
+        val dnd = nm.currentInterruptionFilter > android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        val msg = when {
+            alarm == 0 -> "Your alarm volume is off, so this timer won't ring. Timers use the alarm volume, so turn it up."
+            dnd -> "Do not disturb is on, so the timer may stay quiet. Turn it off, or allow alarms in Do not disturb."
+            am.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL ->
+                "Your phone is on silent or vibrate. Timers still ring using the alarm volume, but check that it's up."
+            else -> null
+        }
+        if (msg != null) shown = true
+        return msg
     }
 }
 

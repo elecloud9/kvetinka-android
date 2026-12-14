@@ -136,3 +136,6 @@ data class ToBuyItem(
     val bought: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
 )
+
+/** One picture in the Photos library, and the save it belongs to. */
+data class PhotoItem(val saveId: Long, val title: String, val path: String, val createdAt: Long)

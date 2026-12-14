@@ -10,6 +10,17 @@ import kotlinx.coroutines.flow.Flow
 interface SaveDao {
     @Insert suspend fun insert(item: SavedItem): Long
     @Insert suspend fun insertWithId(item: SavedItem)
+    /** Every photo in the app: screenshots, scans and food photos, plus cooking photos on recipes. */
+    @Query(
+        """SELECT id AS saveId, title, screenshotPath AS path, createdAt FROM saves
+           WHERE screenshotPath IS NOT NULL AND status != 'ARCHIVED'
+           UNION ALL
+           SELECT n.saveId AS saveId, s.title AS title, n.filePath AS path, n.createdAt AS createdAt
+           FROM notes n JOIN saves s ON s.id = n.saveId
+           WHERE n.kind = 'PHOTO' AND n.filePath IS NOT NULL
+           ORDER BY createdAt DESC"""
+    )
+    fun photos(): Flow<List<PhotoItem>>
     @androidx.room.Delete suspend fun delete(item: SavedItem)
     @Query("SELECT * FROM notes WHERE saveId = :saveId") suspend fun notesOnce(saveId: Long): List<Note>
     @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind != 'PHOTO' ORDER BY createdAt DESC") fun cookingNotes(saveId: Long): Flow<List<Note>>

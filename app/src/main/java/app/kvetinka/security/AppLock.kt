@@ -30,6 +30,10 @@ object AppLock {
     var locked by mutableStateOf(false)
         private set
     private var backgroundAt = 0L
+    private var skipNext = false
+
+    /** Don't lock when coming back from the camera or photo picker that Kvetinka itself opened. */
+    fun skipNextLock() { skipNext = true }
 
     fun load(context: Context) {
         enabled = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getBoolean(KEY, false)
@@ -37,6 +41,7 @@ object AppLock {
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) { backgroundAt = System.currentTimeMillis() }
             override fun onStart(owner: LifecycleOwner) {
+                if (skipNext) { skipNext = false; return }
                 if (enabled && backgroundAt > 0 && System.currentTimeMillis() - backgroundAt > GRACE_MS) locked = true
             }
         })

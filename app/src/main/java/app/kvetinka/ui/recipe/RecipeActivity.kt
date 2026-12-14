@@ -36,6 +36,9 @@ class RecipeActivity : FragmentActivity() {
     companion object {
         private const val EXTRA_SAVE_ID = "save_id"
         fun open(context: Context, saveId: Long) =
-            context.startActivity(Intent(context, RecipeActivity::class.java).putExtra(EXTRA_SAVE_ID, saveId))
+            context.startActivity(
+                Intent(context, RecipeActivity::class.java).putExtra(EXTRA_SAVE_ID, saveId)
+                    .apply { if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            )
     }
 }

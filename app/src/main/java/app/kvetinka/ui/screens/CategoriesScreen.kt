@@ -32,6 +32,7 @@ import app.kvetinka.ui.SunflowerArt
 import app.kvetinka.ui.recipe.RecipeActivity
 import kotlinx.coroutines.launch
 
+private const val PHOTOS = -2L
 private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
@@ -40,6 +41,11 @@ fun CategoriesScreen(repo: Repository) {
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var openName by rememberSaveable { mutableStateOf("") }
     val current = open
+    if (current == PHOTOS) {
+        BackHandler { open = null }
+        PhotosScreen(repo) { open = null }
+        return
+    }
     if (current != null) {
         BackHandler { open = null }
         CategoryDetail(repo, if (current == UNCATEGORIZED) null else current, openName) { open = null }
@@ -53,6 +59,7 @@ fun CategoriesScreen(repo: Repository) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item { ScreenHeader("Your recipe library", "Categories", "Browse recipes and ideas by type.") }
+        item { KCard("📷  Photos", "Every food photo, scan and screenshot", "›", onClick = { open = PHOTOS }) }
         items(cats, key = { it.id }) { c ->
             KCard(c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
         }

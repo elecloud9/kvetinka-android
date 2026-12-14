@@ -29,7 +29,7 @@ class MainActivity : FragmentActivity() {
                     )
                     onDispose { }
                 }
-                app.kvetinka.security.LockGate { KvetinkaApp(repo) }
+                app.kvetinka.ui.PhotoCaptureHost { app.kvetinka.security.LockGate { KvetinkaApp(repo) } }
             }
         }
     }
