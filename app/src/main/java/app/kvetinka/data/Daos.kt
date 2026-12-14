@@ -69,6 +69,18 @@ interface SaveDao {
     @Query("SELECT * FROM saves WHERE status IN ('INBOX','TO_TRY') AND COALESCE(lastOpenedAt, createdAt) < :before ORDER BY createdAt")
     fun unusedSince(before: Long): Flow<List<SavedItem>>
 
+    /** Search everything: names, sites, authors, ingredients, steps and notes. */
+    @Query("""SELECT * FROM saves WHERE status != 'ARCHIVED' AND (
+        title LIKE '%' || :q || '%' OR sourceName LIKE '%' || :q || '%' OR author LIKE '%' || :q || '%'
+        OR id IN (SELECT saveId FROM ingredients WHERE COALESCE(tweakText, originalText) LIKE '%' || :q || '%')
+        OR id IN (SELECT saveId FROM steps WHERE COALESCE(tweakText, originalText) LIKE '%' || :q || '%')
+        OR id IN (SELECT saveId FROM notes WHERE text LIKE '%' || :q || '%')
+    ) ORDER BY pinned DESC, createdAt DESC LIMIT 100""")
+    fun search(q: String): Flow<List<SavedItem>>
+
+    @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' AND sourceUrl IS NOT NULL ORDER BY createdAt DESC")
+    fun withLinks(): Flow<List<SavedItem>>
+
     @Query("SELECT * FROM saves WHERE status = 'ARCHIVED' AND (title LIKE '%' || :q || '%' OR sourceName LIKE '%' || :q || '%') ORDER BY createdAt DESC")
     fun searchArchive(q: String): Flow<List<SavedItem>>
 

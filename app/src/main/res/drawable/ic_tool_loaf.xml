@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An oval sourdough loaf with three scores, for the Sourdough tool. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <!-- shadow -->
+    <path android:fillColor="#33000000" android:pathData="M6,37 A18,3.2 0 1,0 42,37 A18,3.2 0 1,0 6,37 Z"/>
+    <!-- crust -->
+    <path android:fillColor="#B9783D" android:pathData="M3,27 C3,16 13,10 24,10 C35,10 45,16 45,27 C45,34 36,37 24,37 C12,37 3,34 3,27 Z"/>
+    <!-- top highlight -->
+    <path android:fillColor="#D89A55" android:pathData="M7,24 C8,16 16,13 24,13 C32,13 40,16 41,24 C34,21 14,21 7,24 Z"/>
+    <!-- scores -->
+    <path android:strokeColor="#F3DDB4" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M13,26 C15,21 19,18 23,17"/>
+    <path android:strokeColor="#F3DDB4" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M20,28 C22,23 26,20 30,19"/>
+    <path android:strokeColor="#F3DDB4" android:strokeWidth="2.2" android:strokeLineCap="round" android:pathData="M27,30 C29,25 33,22 37,21"/>
+    <!-- outline -->
+    <path android:strokeColor="#7A4A1F" android:strokeWidth="1.2" android:pathData="M3,27 C3,16 13,10 24,10 C35,10 45,16 45,27 C45,34 36,37 24,37 C12,37 3,34 3,27 Z"/>
+</vector>

@@ -21,6 +21,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +38,7 @@ import kotlinx.coroutines.launch
 private const val PHOTOS = -2L
 private const val NOTES = -3L
 private const val SOURDOUGH = -4L
+private const val VIDEOS = -5L
 private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
@@ -56,6 +59,11 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}, resetKey
         app.kvetinka.sourdough.SourdoughScreen(repo) { open = null }
         return
     }
+    if (current == VIDEOS) {
+        BackHandler { open = null }
+        VideosScreen(repo) { open = null }
+        return
+    }
     if (current == NOTES) {
         BackHandler { open = null }
         NotesScreen(repo) { open = null }
@@ -72,6 +80,13 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}, resetKey
     val photoCount = photoFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
     val noteFlow = remember { repo.saves.allNotes() }
     val noteCount = noteFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
+    val videoFlow = remember { repo.saves.withLinks() }
+    val videoCount = videoFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.count { it.sourceUrl?.let(app.kvetinka.extract.VideoRecipe::isVideo) == true }
+    var query by rememberSaveable { mutableStateOf("") }
+    val q = query.trim()
+    val results by remember(q) { if (q.length >= 2) repo.saves.search(q) else kotlinx.coroutines.flow.flowOf(emptyList()) }
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val context = LocalContext.current
     var newCat by remember { mutableStateOf(false) }
     if (newCat) {
         val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -99,10 +114,32 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}, resetKey
     ) {
         item {
             androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-                ScreenHeader("Your recipe library", "Categories", "Browse recipes and ideas by type.")
+                ScreenHeader("Your recipe library", "Categories")
                 app.kvetinka.ui.KChip("⚙", false, onClick = onOpenSettings,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
             }
+        }
+        item {
+            androidx.compose.material3.OutlinedTextField(
+                value = query, onValueChange = { query = it }, singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Search recipes") },
+                placeholder = { Text("A dish, an ingredient, a site or a note") },
+                leadingIcon = { Text("🔍") },
+                trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } },
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                    unfocusedLabelColor = MaterialTheme.colorScheme.primary,
+                ),
+            )
+        }
+        if (q.length >= 2) {
+            item { app.kvetinka.ui.Eyebrow("${results.size} found") }
+            if (results.isEmpty()) item {
+                Text("Nothing matches \"$q\". Try one word, like an ingredient.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(results, key = { "s" + it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
+            return@LazyColumn
         }
         item { app.kvetinka.ui.Eyebrow("🍽  Food") }
         items(cats, key = { it.id }) { c ->
@@ -120,12 +157,12 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}, resetKey
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ToolTile("🫙", "Sourdough", null, Modifier.weight(1f)) { open = SOURDOUGH }
+                ToolTile(app.kvetinka.R.drawable.ic_tool_loaf, "Sourdough", null, Modifier.weight(1f)) { open = SOURDOUGH }
+                ToolTile(app.kvetinka.R.drawable.ic_tool_film, "Videos", videoCount, Modifier.weight(1f)) { open = VIDEOS }
                 ToolTile("📷", "Photos", photoCount, Modifier.weight(1f)) { open = PHOTOS }
                 ToolTile("📝", "Notes", noteCount, Modifier.weight(1f)) { open = NOTES }
             }
         }
-        item { KCard("Search archive", "Coming soon") }
     }
 }
 
@@ -186,9 +223,22 @@ internal fun categoryIcon(name: String): String {
 }
 
 
-/** A small square tile for the kitchen tools under the food categories. */
+/** A drawn icon tile (loaf, film canister). */
 @Composable
-private fun ToolTile(icon: String, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) {
+private fun ToolTile(icon: Int, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) =
+    ToolTileBase(label, count, modifier, onClick) {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(icon), contentDescription = label, modifier = Modifier.height(36.dp))
+    }
+
+@Composable
+private fun ToolTile(icon: String, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) =
+    ToolTileBase(label, count, modifier, onClick) {
+        Text(icon, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { contentDescription = label })
+    }
+
+/** A small square tile for the kitchen tools: just the icon, and a count where it helps. */
+@Composable
+private fun ToolTileBase(label: String, count: Int?, modifier: Modifier, onClick: () -> Unit, icon: @Composable () -> Unit) {
     androidx.compose.material3.Surface(
         onClick = onClick,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
@@ -199,9 +249,8 @@ private fun ToolTile(icon: String, label: String, count: Int?, modifier: Modifie
             Modifier.padding(vertical = 14.dp, horizontal = 8.dp).fillMaxWidth(),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
         ) {
-            Text(icon, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-            Text(label, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-            if (count != null) Text("$count", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+            icon()
+            if (count != null && count > 0) Text("$count", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
         }
     }
 }
