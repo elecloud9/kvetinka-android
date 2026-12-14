@@ -41,6 +41,7 @@ fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
     androidx.compose.runtime.LaunchedEffect(AppNav.openCalendar) { if (AppNav.openCalendar) { tab = Tab.CALENDAR; AppNav.openCalendar = false } }
     androidx.compose.runtime.LaunchedEffect(tab) { Selection.clear() }
+    androidx.activity.compose.BackHandler(enabled = tab == Tab.SETTINGS) { tab = Tab.INBOX }
     // First run: a short tour of where to tap.
     val appCtx = androidx.compose.ui.platform.LocalContext.current
     var touring by rememberSaveable { mutableStateOf(!Onboarding.seen(appCtx)) }
@@ -68,10 +69,10 @@ fun KvetinkaApp(repo: Repository) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
                 when (tab) {
-                    Tab.INBOX -> InboxScreen(repo)
+                    Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS })
                     Tab.CATEGORIES -> CategoriesScreen(repo)
                     Tab.CALENDAR -> app.kvetinka.ui.screens.CalendarScreen(repo)
-                    Tab.SETTINGS -> SettingsScreen()
+                    Tab.SETTINGS -> SettingsScreen(onBack = { tab = Tab.INBOX })
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
@@ -103,7 +104,8 @@ private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
         Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Tab.entries.forEach { t ->
+        // Settings opens from the ⚙ on the Inbox, so the bar has room for the main three.
+        Tab.entries.filter { it != Tab.SETTINGS }.forEach { t ->
             val isSel = t == selected
             Surface(
                 onClick = { onSelect(t) },

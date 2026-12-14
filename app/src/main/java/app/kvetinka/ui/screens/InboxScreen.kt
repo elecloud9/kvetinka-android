@@ -59,7 +59,7 @@ private enum class InboxFilter(val label: String) { INBOX("Inbox"), FAVORITES("F
 
 /** Screen 03 · Kvetinka inbox. */
 @Composable
-fun InboxScreen(repo: Repository) {
+fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
     val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -108,6 +108,10 @@ fun InboxScreen(repo: Repository) {
                         onClick = { filter = f },
                         label = { Text(f.label, maxLines = 1, softWrap = false) },
                     )
+                }
+                // Settings lives here instead of the bottom bar.
+                androidx.compose.material3.FilledTonalIconButton(onClick = onOpenSettings) {
+                    Text("⚙", style = MaterialTheme.typography.titleLarge)
                 }
             }
         }

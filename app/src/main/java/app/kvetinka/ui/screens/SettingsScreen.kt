@@ -32,13 +32,14 @@ import app.kvetinka.ui.theme.ThemeMode
 import app.kvetinka.ui.theme.ThemePrefs
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onBack: () -> Unit = {}) {
     val context = LocalContext.current
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item { androidx.compose.material3.TextButton(onClick = onBack) { androidx.compose.material3.Text("‹ Inbox") } }
         item { ScreenHeader("Settings", "Settings") }
 
         item { Eyebrow("Appearance") }
