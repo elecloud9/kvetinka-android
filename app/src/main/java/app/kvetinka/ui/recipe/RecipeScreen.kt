@@ -89,8 +89,10 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
         Image(
             painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
-            alpha = if (LocalIsDark.current) 0.035f else 0.05f,
-            modifier = Modifier.align(Alignment.Center).size(360.dp),
+            // Monochrome and very faint, low on the screen, so it never competes with the text.
+            alpha = 0.05f,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).size(220.dp),
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

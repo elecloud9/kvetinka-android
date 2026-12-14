@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,11 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier) {
 fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null) {
     Box(Modifier.fillMaxWidth()) {
         // Sunflower drawing tucked into the top-right corner, as on the Figma screens.
-        SunflowerArt(Modifier.align(Alignment.TopEnd).size(width = 136.dp, height = 109.dp))
+        // Kept small and nudged into the corner so it never sits over the centred title.
+        SunflowerArt(
+            Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = (-6).dp).size(width = 104.dp, height = 83.dp),
+            faint = true,
+        )
         // Big blue headings are centred for easy reading; normal content below stays left-aligned.
         Column(
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
