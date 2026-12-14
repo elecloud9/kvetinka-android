@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -77,12 +78,17 @@ import java.io.File
 
 private enum class Mode { RECIPE, COOK }
 
+/** Tint for the faded logo behind recipes. */
+private val LogoTint = androidx.compose.ui.graphics.Color(0xFF7FB0FF)
+
 @Composable
 fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClose: () -> Unit) {
     val save by repo.saves.byId(saveId).collectAsStateWithLifecycle(initialValue = null)
     val ingredients by repo.saves.ingredients(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
     val steps by repo.saves.steps(saveId).collectAsStateWithLifecycle(initialValue = emptyList())
     var mode by rememberSaveable { mutableStateOf(Mode.RECIPE) }
+    var cookIndex by rememberSaveable { mutableIntStateOf(0) }
+    androidx.activity.compose.BackHandler(enabled = mode == Mode.COOK) { mode = Mode.RECIPE }
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
@@ -112,12 +118,29 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
         Image(
             painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
-            // Monochrome and very faint, low on the screen, so it never competes with the text.
-            alpha = 0.05f,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp).size(220.dp),
+            // Light blue, as faint as it can be while still showing.
+            alpha = 0.08f,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(LogoTint),
+            modifier = Modifier.align(Alignment.Center).size(320.dp),
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+            if (mode == Mode.COOK) {
+                // Cooking: one slim row so the step gets the screen.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { mode = Mode.RECIPE }) { Text("‹ Recipe") }
+                    Text(
+                        s.title, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        "${cookIndex.coerceIn(0, maxOf(0, steps.lastIndex)) + 1} / ${steps.size}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                }
+            } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("✕  Close") }
                 Spacer(Modifier.weight(1f))
@@ -153,7 +176,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                 // Mode and units in one swipeable row to save space.
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FilterChip(selected = mode == Mode.RECIPE, onClick = { mode = Mode.RECIPE }, label = { Text("Recipe") })
@@ -173,11 +196,12 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     }
                 }
             }
+            }
             androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.units.LocalUnitSystem provides units) {
             Box(Modifier.weight(1f)) {
                 when (mode) {
                     Mode.RECIPE -> RecipeBody(repo, s, ingredients, steps, listState, onShowShot = { showShot = true })
-                    Mode.COOK -> CookBody(repo, s, steps)
+                    Mode.COOK -> CookBody(repo, s, steps, cookIndex) { cookIndex = it }
                 }
             }
             }
@@ -348,47 +372,64 @@ private fun IngredientLine(ing: Ingredient, onEdit: () -> Unit = {}) {
 
 /** One step at a time, big and centred, with its timer. */
 @Composable
-private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>) {
+private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>, index: Int, onIndex: (Int) -> Unit) {
     val scope = rememberCoroutineScope()
-    var index by rememberSaveable { mutableIntStateOf(0) }
     val i = index.coerceIn(0, steps.lastIndex)
     val st = steps[i]
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            CookStage.entries.filter { stage -> steps.any { it.stage == stage } }.forEach { stage ->
-                FilterChip(
-                    selected = st.stage == stage,
-                    onClick = { index = steps.indexOfFirst { it.stage == stage } },
-                    label = { Text(stageLabel(stage)) },
+    fun go(to: Int) = onIndex(to.coerceIn(0, steps.lastIndex))
+    var drag by remember { mutableStateOf(0f) }
+    Column(
+        Modifier.fillMaxSize()
+            // Swipe left or right to move between steps.
+            .pointerInput(i) {
+                detectHorizontalDragGestures(
+                    onDragEnd = { if (drag < -120) go(i + 1) else if (drag > 120) go(i - 1); drag = 0f },
+                    onDragCancel = { drag = 0f },
+                ) { _, amount -> drag += amount }
+            },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // The step is the hero, centred in the free space; long steps scroll.
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Eyebrow("Step ${i + 1} of ${steps.size}  ·  ${stageLabel(st.stage)}")
+                if (st.title.isNotBlank()) Text(st.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(
+                    app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current),
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(vertical = 14.dp),
                 )
+                Column { app.kvetinka.notes.NotesList(repo, s.id, onlyStep = i) }
             }
         }
-        Eyebrow("Step ${i + 1} of ${steps.size}  /  ${stageLabel(st.stage)}", Modifier.padding(top = 12.dp))
-        if (st.title.isNotBlank()) Text(st.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        Text(
-            app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 18.dp),
-        )
-        TimerButtons("${s.title} · step ${i + 1}", st.timerSeconds, large = true) { secs ->
-            scope.launch { repo.saves.setStepTimer(st.id, secs) }
+        // Small tools row: timer only when the step has a time, plus a compact note button.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            if (st.timerSeconds != null) {
+                TimerButtons("${s.title} · step ${i + 1}", st.timerSeconds, large = false) { secs ->
+                    scope.launch { repo.saves.setStepTimer(st.id, secs) }
+                }
+            }
+            app.kvetinka.notes.NoteButton(repo, s.id, stepPosition = i, compact = true)
         }
-        // Notes made here are tied to this step.
-        app.kvetinka.notes.NoteButton(repo, s.id, stepPosition = i, modifier = Modifier.padding(top = 14.dp))
-        Column(Modifier.padding(top = 8.dp)) { app.kvetinka.notes.NotesList(repo, s.id, onlyStep = i) }
         steps.getOrNull(i + 1)?.let { next ->
-            Eyebrow("Up next", Modifier.padding(top = 22.dp))
-            Text(next.tweakText ?: next.originalText, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Text(
+                "Up next: " + (next.tweakText ?: next.originalText),
+                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            )
         }
-        Row(Modifier.fillMaxWidth().padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { index = (i - 1).coerceAtLeast(0) }, enabled = i > 0, modifier = Modifier.weight(1f).height(60.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 14.dp).navigationBarsPadding(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedButton(onClick = { go(i - 1) }, enabled = i > 0, modifier = Modifier.weight(1f).height(56.dp)) {
                 Text("‹  Previous")
             }
-            Button(onClick = { index = (i + 1).coerceAtMost(steps.lastIndex) }, enabled = i < steps.lastIndex, modifier = Modifier.weight(1f).height(60.dp)) {
+            Button(onClick = { go(i + 1) }, enabled = i < steps.lastIndex, modifier = Modifier.weight(1f).height(56.dp)) {
                 Text("Next  ›")
             }
         }

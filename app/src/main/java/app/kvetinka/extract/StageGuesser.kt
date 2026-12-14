@@ -17,7 +17,7 @@ object StageGuesser {
 
     fun stageFor(text: String, index: Int, total: Int): CookStage {
         // Strongest signal wins; a step that preheats the oven is still prep.
-        if (Regex("""\bpreheat""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return CookStage.PREP
+        if (Regex("""\bpre-?heat|\bheat (?:the |your )?oven|\boven to \d|\bline (?:a|the) (?:tin|pan|tray)|\bgrease (?:a|the)""", RegexOption.IGNORE_CASE).containsMatchIn(text)) return CookStage.PREP
         if (index == total - 1 && finish.containsMatchIn(text) && !cook.containsMatchIn(text)) return CookStage.FINISH
         return when {
             dryWet.containsMatchIn(text) -> CookStage.DRY_WET

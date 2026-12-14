@@ -48,7 +48,7 @@ import java.util.Date
  * [stepPosition] ties the note to the method step you're on in cooking mode.
  */
 @Composable
-fun NoteButton(repo: Repository, saveId: Long, stepPosition: Int? = null, modifier: Modifier = Modifier) {
+fun NoteButton(repo: Repository, saveId: Long, stepPosition: Int? = null, modifier: Modifier = Modifier, compact: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var typing by remember { mutableStateOf(false) }
@@ -61,7 +61,7 @@ fun NoteButton(repo: Repository, saveId: Long, stepPosition: Int? = null, modifi
         shape = RoundedCornerShape(14.dp),
         color = if (recording != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primaryContainer,
         contentColor = if (recording != null) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = modifier.fillMaxWidth().height(60.dp).pointerInput(saveId, stepPosition) {
+        modifier = (if (compact) modifier.height(44.dp) else modifier.fillMaxWidth().height(60.dp)).pointerInput(saveId, stepPosition) {
             detectTapGestures(
                 onTap = { typing = true },
                 // Recording happens in onPress; this stops a long hold also counting as a tap.
@@ -89,10 +89,11 @@ fun NoteButton(repo: Repository, saveId: Long, stepPosition: Int? = null, modifi
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Text(
-                if (recording != null) "● Recording… let go to save" else "🎙 Hold to talk  ·  ✎ Tap to type",
-                style = MaterialTheme.typography.titleMedium,
+                if (recording != null) (if (compact) "● Rec…" else "● Recording… let go to save")
+                else if (compact) "🎙 ✎ Note" else "🎙 Hold to talk  ·  ✎ Tap to type",
+                style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = if (compact) Modifier.padding(horizontal = 16.dp) else Modifier.fillMaxWidth(),
             )
         }
     }
