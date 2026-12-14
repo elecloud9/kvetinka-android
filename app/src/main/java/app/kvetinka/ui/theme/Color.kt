@@ -20,10 +20,13 @@ object KvetinkaColors {
     // Dark
     val DarkBackground = Color(0xFF0D131F)
     val DarkSurface = Color(0xFF162033)
-    val DarkOutline = Color(0xFF1E2A3B)
-    val DarkPrimary = Color(0xFF4D8BE8)
+    val DarkOutline = Color(0xFF2C3B52)
+    // Lightened for reading on navy: 8.5:1 on the background (WCAG AAA for body text).
+    val DarkPrimary = Color(0xFF7FB0FF)
+    val DarkButton = Color(0xFF3A78D6)
     val DarkText = Color(0xFFF3F5F9)
-    val DarkMuted = Color(0xFFA3ADBD)
-    val DarkRed = Color(0xFFFF5A61)
+    val DarkMuted = Color(0xFFB4BDCB)
+    // Softer red for tweaks on navy: 8.2:1 contrast.
+    val DarkRed = Color(0xFFFF8A8F)
     val DarkTweakBg = Color(0xFF2D1A28)
 }

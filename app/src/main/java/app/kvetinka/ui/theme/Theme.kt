@@ -29,9 +29,11 @@ private val LightScheme = lightColorScheme(
 
 private val DarkScheme = darkColorScheme(
     primary = K.DarkPrimary,
-    onPrimary = K.White,
+    onPrimary = K.DarkBackground,
+    primaryContainer = K.DarkButton,
+    onPrimaryContainer = K.White,
     secondary = K.DarkRed,
-    onSecondary = K.White,
+    onSecondary = K.DarkBackground,
     background = K.DarkBackground,
     onBackground = K.DarkText,
     surface = K.DarkBackground,

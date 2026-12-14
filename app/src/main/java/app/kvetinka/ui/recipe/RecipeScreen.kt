@@ -79,12 +79,15 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     LaunchedEffect(saveId) { repo.saves.markOpened(saveId) }
 
     val s = save ?: return
+    // A themed Surface gives every Text the right on-background colour. Without it, text
+    // fell back to black and was unreadable on the dark window in dark mode.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
         // Faded orb behind the recipe.
         Image(
             painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
-            alpha = if (LocalIsDark.current) 0.08f else 0.06f,
+            alpha = if (LocalIsDark.current) 0.035f else 0.05f,
             modifier = Modifier.align(Alignment.Center).size(360.dp),
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -123,6 +126,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
             }
             RunningTimersBar()
         }
+    }
     }
     if (showSheet) ShareRecipeSheet(s, repo) { showSheet = false }
     if (showShot && s.screenshotPath != null) ScreenshotViewer(s.screenshotPath) { showShot = false }
