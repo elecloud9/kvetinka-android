@@ -127,6 +127,9 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
             )
         }
 
+        item { Eyebrow("🌻 Kitchen helper", Modifier.padding(top = 8.dp)) }
+        item { app.kvetinka.assistant.HelperSettings() }
+
         item { Eyebrow("Security", Modifier.padding(top = 8.dp)) }
         item { app.kvetinka.security.AppLockSetting() }
 

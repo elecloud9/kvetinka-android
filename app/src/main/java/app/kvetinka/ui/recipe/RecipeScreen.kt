@@ -116,6 +116,19 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
         )
     }
     val translation = trState.copy(set = { l -> translateTo = l?.name })
+    // Let the 🌻 helper know which recipe is open.
+    val helperText = save?.let { sv ->
+        buildString {
+            append(sv.title)
+            sv.servings?.let { append("\nServes: ").append(it) }
+            if (ingredients.isNotEmpty()) append("\nIngredients:\n").append(ingredients.joinToString("\n") { "- " + (it.tweakText ?: it.originalText) })
+            if (steps.isNotEmpty()) append("\nMethod:\n").append(steps.mapIndexed { i, st -> "${i + 1}. " + (st.tweakText ?: st.originalText) }.joinToString("\n"))
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(helperText) {
+        app.kvetinka.assistant.HelperContext.recipe = helperText
+        onDispose { app.kvetinka.assistant.HelperContext.recipe = null }
+    }
     // Finishing cooking: mark it Tried, and offer a "photo finish" of the dish.
     var finishing by remember { mutableStateOf(false) }
     val finishCtx = LocalContext.current

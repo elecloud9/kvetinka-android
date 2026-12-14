@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import app.kvetinka.ui.theme.LocalIsDark
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.enableEdgeToEdge
 import app.kvetinka.ui.KvetinkaApp
 import app.kvetinka.ui.theme.KvetinkaTheme
@@ -30,7 +31,14 @@ class MainActivity : FragmentActivity() {
                     )
                     onDispose { }
                 }
-                app.kvetinka.ui.PhotoCaptureHost { app.kvetinka.security.LockGate { KvetinkaApp(repo) } }
+                app.kvetinka.ui.PhotoCaptureHost {
+                    app.kvetinka.security.LockGate {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                            KvetinkaApp(repo)
+                            app.kvetinka.assistant.HelperBubble()
+                        }
+                    }
+                }
             }
         }
     }

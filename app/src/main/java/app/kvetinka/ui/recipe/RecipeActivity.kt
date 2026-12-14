@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -30,7 +31,14 @@ class RecipeActivity : FragmentActivity() {
         val askName = intent.getBooleanExtra(EXTRA_ASK_NAME, false) && savedInstanceState == null
         val repo = (application as KvetinkaApplication).repository
         setContent {
-            KvetinkaTheme { app.kvetinka.security.LockGate { RecipeScreen(repo, saveId, askName = askName, onClose = { finish() }) } }
+            KvetinkaTheme {
+                app.kvetinka.security.LockGate {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                        RecipeScreen(repo, saveId, askName = askName, onClose = { finish() })
+                        app.kvetinka.assistant.HelperBubble()
+                    }
+                }
+            }
         }
     }
 
