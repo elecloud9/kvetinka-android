@@ -7,6 +7,7 @@ import android.media.ExifInterface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** All photos in a grid: food photos, cooking photos, screenshots and scans. Tap one to see it full screen, then open its recipe. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -52,7 +54,12 @@ fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
     viewing?.let { p ->
         app.kvetinka.ui.recipe.ScreenshotViewer(p.path, action = "Open ${p.title}" to { RecipeActivity.open(context, p.saveId) }) { viewing = null }
     }
-    val photos by repo.saves.photos().collectAsStateWithLifecycle(initialValue = emptyList())
+    val all by repo.saves.photos().collectAsStateWithLifecycle(initialValue = emptyList())
+    androidx.compose.runtime.LaunchedEffect(Unit) { app.kvetinka.sharing.BestPhotos.load(context) }
+    val best = app.kvetinka.sharing.BestPhotos.paths
+    var bestOnly by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val bestPhotos = all.filter { it.path in best }
+    val photos = if (bestOnly) bestPhotos else all
     val actions = LocalPhotoActions.current
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -67,9 +74,23 @@ fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
                 Eyebrow("Your recipe library")
                 Text("Photos", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
                 TextButton(onClick = { actions?.takePhoto?.invoke(true) }) { Text("📷  Snap a food photo") }
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    app.kvetinka.ui.KChip("All", !bestOnly, { bestOnly = false })
+                    app.kvetinka.ui.KChip("⭐ Best (${bestPhotos.size})", bestOnly, { bestOnly = true })
+                }
+                if (bestOnly && bestPhotos.isNotEmpty()) {
+                    TextButton(onClick = { app.kvetinka.sharing.BestPhotos.share(context, bestPhotos) }) {
+                        app.kvetinka.ui.ShareSliceIcon(24.dp)
+                        Text("  Share or post your best photos")
+                    }
+                }
+                Text(
+                    "Tap ☆ on a photo to add it to your best. Hold a photo to share just that one.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (photos.isEmpty()) {
                     Text(
-                        "Photos you take, scan or share into Kvetinka show up here.",
+                        if (bestOnly) "No best photos yet. Tap ☆ on your favourite dish photos." else "Photos you take, scan or share into Kvetinka show up here.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp),
                     )
@@ -80,10 +101,20 @@ fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { viewing = p },
+                    .combinedClickable(onClick = { viewing = p }, onLongClick = { app.kvetinka.sharing.BestPhotos.share(context, listOf(p)) }),
                 contentAlignment = Alignment.BottomStart,
             ) {
                 Thumbnail(File(context.filesDir, p.path))
+                val starred = p.path in best
+                Text(
+                    if (starred) "⭐" else "☆",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (starred) androidx.compose.ui.graphics.Color(0xFFFFC83D) else androidx.compose.ui.graphics.Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .background(androidx.compose.ui.graphics.Color(0x66000000), RoundedCornerShape(bottomStart = 10.dp))
+                        .clickable { app.kvetinka.sharing.BestPhotos.toggle(context, p.path) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
                 Text(
                     p.title,
                     style = MaterialTheme.typography.labelSmall,
