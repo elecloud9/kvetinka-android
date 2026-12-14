@@ -68,6 +68,7 @@ fun KCard(
     tag: String? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val content: @Composable () -> Unit = {
@@ -91,6 +92,7 @@ fun KCard(
                     )
                 }
             }
+            trailing?.invoke()
         }
     }
     val m = modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -99,5 +101,17 @@ fun KCard(
         Surface(onClick = onClick, modifier = m, shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, border = border) { content() }
     } else {
         Surface(modifier = m, shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, border = border) { content() }
+    }
+}
+
+/** Favourite star: tap to add or remove. Big enough to hit with a floury thumb. */
+@Composable
+fun FavoriteStar(favorite: Boolean, onToggle: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onToggle) {
+        Text(
+            if (favorite) "★" else "☆",
+            style = MaterialTheme.typography.headlineSmall,
+            color = if (favorite) androidx.compose.ui.graphics.Color(0xFFE0A800) else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

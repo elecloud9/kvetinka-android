@@ -27,7 +27,10 @@ import app.kvetinka.data.SaveStatus
 import app.kvetinka.data.SavedItem
 import app.kvetinka.sharing.ShareRecipeSheet
 import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.FavoriteStar
 import app.kvetinka.ui.KCard
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import app.kvetinka.ui.ScreenHeader
 import app.kvetinka.ui.SunflowerArt
 import androidx.compose.foundation.layout.height
@@ -76,6 +79,11 @@ fun InboxScreen(repo: Repository) {
                 }
             }
         }
+        val pinned = shown.filter { it.pinned }
+        if (pinned.isNotEmpty()) {
+            item { Eyebrow("Pinned · cooked regularly", Modifier.padding(top = 6.dp)) }
+            items(pinned, key = { "p" + it.id }) { save -> SaveCard(save, repo) { sharing = save.id } }
+        }
         item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
         if (shown.isEmpty()) {
             item { SunflowerArt(Modifier.fillMaxWidth().height(180.dp)) }
@@ -87,16 +95,28 @@ fun InboxScreen(repo: Repository) {
                 )
             }
         }
-        items(shown, key = { it.id }) { save -> KCard(save.title, subtitleOf(save), tagOf(save.kind), onClick = { sharing = save.id }) }
+        items(shown.filterNot { it.pinned }, key = { it.id }) { save -> SaveCard(save, repo) { sharing = save.id } }
         item { KCard("📷  Scan or snap", "Photograph a recipe, choose a photo, or snap your food", onClick = { scanning = true }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }
 }
 
+@Composable
+private fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    KCard(
+        save.title,
+        subtitleOf(save),
+        tagOf(save.kind),
+        onClick = onOpen,
+        trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
+    )
+}
+
 private fun subtitleOf(s: SavedItem) = listOfNotNull(s.sourceName, s.servings).joinToString(" · ").ifBlank { null }
 
 private fun tagOf(kind: SaveKind) = when (kind) {
-    SaveKind.PIN -> "Pinned"
+    SaveKind.PIN -> "For later"
     SaveKind.SCREENSHOT -> "Screenshot"
     SaveKind.RECIPE -> "Recipe"
     SaveKind.IDEA -> "Idea"

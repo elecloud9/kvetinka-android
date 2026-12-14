@@ -44,8 +44,17 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDismiss: () -> Unit) {
             Modifier.padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Eyebrow("Share with family")
             Text(save.title, style = MaterialTheme.typography.headlineSmall)
+            KCard(
+                if (save.pinned) "📌  Unpin" else "📌  Pin as a regular",
+                if (save.pinned) "Remove from the top of your Inbox." else "Keep it at the top of your Inbox for quick cooking.",
+                onClick = { scope.launch { repo.saves.setPinned(save.id, !save.pinned); onDismiss() } },
+            )
+            KCard(
+                if (save.favorite) "★  Remove from favourites" else "☆  Add to favourites",
+                onClick = { scope.launch { repo.saves.setFavorite(save.id, !save.favorite); onDismiss() } },
+            )
+            Eyebrow("Share with family", Modifier.padding(top = 6.dp))
             KCard(
                 "Share recipe",
                 "A tidy message with photos, for WhatsApp, email or texts. Anyone can read it.",

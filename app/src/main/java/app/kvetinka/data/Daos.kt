@@ -11,6 +11,9 @@ interface SaveDao {
     @Insert suspend fun insert(item: SavedItem): Long
     @Update suspend fun update(item: SavedItem)
 
+    @Query("UPDATE saves SET favorite = :favorite WHERE id = :id") suspend fun setFavorite(id: Long, favorite: Boolean)
+    @Query("UPDATE saves SET pinned = :pinned WHERE id = :id") suspend fun setPinned(id: Long, pinned: Boolean)
+
     @Query("SELECT * FROM saves WHERE status != 'ARCHIVED' ORDER BY createdAt DESC")
     fun activeSaves(): Flow<List<SavedItem>>
 

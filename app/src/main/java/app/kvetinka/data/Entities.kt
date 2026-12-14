@@ -7,7 +7,7 @@ import androidx.room.PrimaryKey
 
 /** How something was saved (screen 02 · Quick save). */
 enum class SaveKind {
-    /** Placeholder pin: just the link, e.g. a Facebook or Instagram post. */
+    /** "For later": just the link, e.g. a Facebook or Instagram post. (Stored as PIN.) */
     PIN,
     /** Screenshot plus its source link. */
     SCREENSHOT,
@@ -52,6 +52,8 @@ data class SavedItem(
     val categoryId: Long? = null,
     val status: SaveStatus = SaveStatus.INBOX,
     val favorite: Boolean = false,
+    /** Cooked regularly: kept at the top of the Inbox. */
+    val pinned: Boolean = false,
     val servings: String? = null,
     // Optional nutrition, per serving: tick to include, calories and protein first.
     val nutritionEnabled: Boolean = false,
