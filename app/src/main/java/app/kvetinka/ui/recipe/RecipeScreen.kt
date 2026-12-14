@@ -353,10 +353,11 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             item { SectionTitle("🍳  Method") }
             itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
                 Column(
-                    Modifier.combinedClickable(onClick = { if (editMode) changing = LineEdit.OfStep(st) }, onLongClick = { changing = LineEdit.OfStep(st) }),
+                    Modifier.combinedClickable(onClick = { if (editMode || (st.tweakText == null && app.kvetinka.extract.OcrSanity.looksWrong(st.originalText))) changing = LineEdit.OfStep(st) }, onLongClick = { changing = LineEdit.OfStep(st) }),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text((if (editMode) "✎ " else "") + "${i + 1}.  ${app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
+                    if (st.tweakText == null && app.kvetinka.extract.OcrSanity.looksWrong(st.originalText)) LooksWrong()
                     if (st.tweakText != null) {
                         Text("Original: ${st.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -424,8 +425,10 @@ private fun IngredientLine(ing: Ingredient, factor: Double = 1.0, editMode: Bool
     val tc = LocalTweakColors.current
     if (ing.tweakText == null) {
         val shown = app.kvetinka.units.ingredientIn(app.kvetinka.scale.Scaler.scaleLine(ing.originalText, factor), units)
-        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (editMode) onEdit() }, onLongClick = onEdit)) {
+        val odd = app.kvetinka.extract.OcrSanity.looksWrong(ing.originalText)
+        Column(Modifier.fillMaxWidth().combinedClickable(onClick = { if (editMode || odd) onEdit() }, onLongClick = onEdit)) {
             Text((if (editMode) "✎  " else "•  ") + shown, style = MaterialTheme.typography.bodyLarge)
+            if (odd) LooksWrong()
             if (shown != ing.originalText) {
                 Text("    (${ing.originalText})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -624,4 +627,15 @@ private fun PhotoStrip(paths: List<String>, onOpen: (String) -> Unit) {
             }
         }
     }
+}
+
+
+/** Shown under a line that was probably read wrong from a photo. Tapping the line opens it to fix. */
+@Composable
+private fun LooksWrong() {
+    Text(
+        "⚠ Looks wrong, please check. Tap to fix or 🎙 say it.",
+        style = MaterialTheme.typography.bodySmall,
+        color = androidx.compose.ui.graphics.Color(0xFFB45309),
+    )
 }

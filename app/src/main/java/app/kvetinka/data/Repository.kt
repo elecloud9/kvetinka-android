@@ -305,7 +305,8 @@ class Repository(private val db: KvetinkaDatabase) {
         url: String? = null,
         titleHint: String? = null,
     ): ImageSaveResult {
-        val parsed = text?.let { app.kvetinka.extract.TextRecipeParser.parse(it, titleHint) }
+        // Safe OCR clean-up first ("9o0g" → "900g"); anything still odd is flagged on the recipe.
+        val parsed = text?.let { t -> app.kvetinka.extract.TextRecipeParser.parse(t.lines().joinToString("\n") { app.kvetinka.extract.OcrSanity.fix(it) }, titleHint) }
         val isRecipe = parsed?.looksLikeRecipe == true
         val title = parsed?.title?.takeIf { isRecipe } ?: fallbackTitle
         val categoryId = if (isRecipe) guessCategory(listOf(title) + parsed!!.ingredients)?.let { db.categories().byName(it)?.id } else null
