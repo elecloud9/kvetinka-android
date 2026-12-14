@@ -26,6 +26,12 @@ import app.kvetinka.translate.RecipeTranslator
 import app.kvetinka.ui.KChip
 import app.kvetinka.units.UnitSystem
 
+private fun unitIcon(u: UnitSystem) = when (u) {
+    UnitSystem.ORIGINAL -> "✒️"
+    UnitSystem.METRIC -> "🥄"
+    UnitSystem.IMPERIAL -> "🥛"
+}
+
 /** One entry in a control's dropdown. */
 private class Choice(val label: String, val selected: Boolean = false, val onClick: () -> Unit)
 
@@ -72,9 +78,10 @@ internal fun RecipeControls(
     val presets = listOf(0.5, 1.0, 2.0, 3.0)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Units show as an icon only: ✒️ as written, 🥄 metric (ml, g), 🥛 imperial (cups, oz).
             IconDropdown(
-                "✒️", if (units == UnitSystem.ORIGINAL) null else units.label, units != UnitSystem.ORIGINAL,
-                UnitSystem.entries.map { u -> Choice(u.label, units == u) { onUnits(u) } },
+                unitIcon(units), null, units != UnitSystem.ORIGINAL,
+                UnitSystem.entries.map { u -> Choice(unitIcon(u) + "  " + u.label, units == u) { onUnits(u) } },
             )
             IconDropdown(
                 "🌐", t.target?.code?.uppercase(), t.target != null,
