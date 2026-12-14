@@ -48,14 +48,20 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? 
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(save.title, style = MaterialTheme.typography.headlineSmall)
+            // One tap to mark or unmark, right at the top.
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val st = save.status
+                fun mark(to: app.kvetinka.data.SaveStatus) = scope.launch {
+                    repo.saves.setStatus(listOf(save.id), if (st == to) app.kvetinka.data.SaveStatus.INBOX else to); onDismiss()
+                }
+                app.kvetinka.ui.KChip("🥄 To try", st == app.kvetinka.data.SaveStatus.TO_TRY, { mark(app.kvetinka.data.SaveStatus.TO_TRY) })
+                app.kvetinka.ui.KChip(if (st == app.kvetinka.data.SaveStatus.TRIED) "✅ Tried ✕" else "✅ Tried", st == app.kvetinka.data.SaveStatus.TRIED, { mark(app.kvetinka.data.SaveStatus.TRIED) })
+                app.kvetinka.ui.KChip(if (save.favorite) "★ Favourite" else "☆ Favourite", save.favorite, { scope.launch { repo.saves.setFavorite(save.id, !save.favorite); onDismiss() } })
+            }
             KCard(
                 if (save.pinned) "📌  Unpin" else "📌  Pin as a regular",
                 if (save.pinned) "Remove from the top of your Inbox." else "Keep it at the top of your Inbox for quick cooking.",
                 onClick = { scope.launch { repo.saves.setPinned(save.id, !save.pinned); onDismiss() } },
-            )
-            KCard(
-                if (save.favorite) "★  Remove from favourites" else "☆  Add to favourites",
-                onClick = { scope.launch { repo.saves.setFavorite(save.id, !save.favorite); onDismiss() } },
             )
             androidx.compose.foundation.layout.Row(Modifier.padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 app.kvetinka.ui.ShareSliceIcon(28.dp)

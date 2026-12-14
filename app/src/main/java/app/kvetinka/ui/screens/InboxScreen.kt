@@ -2,6 +2,7 @@ package app.kvetinka.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,6 +95,7 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
     var scanning by rememberSaveable { mutableStateOf(false) }
     if (scanning) ScanSheet(repo) { scanning = false }
 
+    var recentClearedAt by remember { mutableStateOf(context.getSharedPreferences("kvetinka_settings", 0).getLong("recent_cleared_at", 0L)) }
     val shown = saves.filter {
         when (filter) {
             InboxFilter.INBOX -> true
@@ -157,7 +159,9 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
             items(pinned, key = { "p" + it.id }) { save -> SaveCard(save, repo) { RecipeActivity.open(context, save.id) } }
         }
         val others = shown.filterNot { it.pinned }
-        val listed = if (seeAll) others.filter { it.createdAt >= period.since() } else others.take(RECENT_LIMIT)
+        // "Clear" hides what's in Recent saves now (nothing is deleted); new saves show up again.
+        val recent = others.filter { it.createdAt > recentClearedAt }
+        val listed = if (seeAll) others.filter { it.createdAt >= period.since() } else if (filter == InboxFilter.INBOX) recent.take(RECENT_LIMIT) else others.take(RECENT_LIMIT)
         if (seeAll) {
             item {
                 Row(
@@ -170,7 +174,28 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
             }
             item { Eyebrow("${period.label} · ${listed.size} saves", Modifier.padding(top = 2.dp)) }
         } else {
-            item { Eyebrow("Recent saves", Modifier.padding(top = 6.dp)) }
+            item {
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Eyebrow("Recent saves", Modifier.weight(1f))
+                    if (filter == InboxFilter.INBOX && recent.isNotEmpty()) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            recentClearedAt = System.currentTimeMillis()
+                            context.getSharedPreferences("kvetinka_settings", 0).edit().putLong("recent_cleared_at", recentClearedAt).apply()
+                        }) { Text("Clear") }
+                    } else if (filter == InboxFilter.INBOX && recentClearedAt > 0L && others.isNotEmpty()) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            recentClearedAt = 0L
+                            context.getSharedPreferences("kvetinka_settings", 0).edit().putLong("recent_cleared_at", 0L).apply()
+                        }) { Text("Show again") }
+                    }
+                }
+            }
+            if (filter == InboxFilter.INBOX && recent.isEmpty() && others.isNotEmpty()) item {
+                Text(
+                    "Cleared. Your saves are still in Categories and See all, and new saves show here.",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         if (shown.isEmpty()) {
             item { SunflowerArt(Modifier.fillMaxWidth().height(180.dp)) }
@@ -215,7 +240,17 @@ internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
         tagOf(save.kind),
         // While selecting, a tap adds or removes the save; otherwise it opens it.
         onClick = { if (selecting) app.kvetinka.ui.Selection.toggle(save.id) else onOpen() },
-        trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
+        trailing = {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                // Tap the green tick to untick Tried.
+                if (save.status == SaveStatus.TRIED) Text(
+                    "✅",
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.clickable { scope.launch { repo.saves.setStatus(listOf(save.id), SaveStatus.INBOX) } }.padding(6.dp),
+                )
+                FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } }
+            }
+        },
         // Press and hold to select it (then tap others) and move, mark or delete.
         onLongClick = { app.kvetinka.ui.Selection.hold(save.id) },
     )
