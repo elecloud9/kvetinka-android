@@ -354,6 +354,7 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                 )
             }
             if (s.screenshotPath != null) item { ShotPreview(s.screenshotPath, onShowShot) }
+            item { ScreenshotsRow(repo, s, photoNotes) }
         }
         if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
             item { RecipeControls(s, units, onUnits, factor, onFactor, onCustom = { customScale = true }, editMode = editMode, onEdit = { editMode = !editMode }, onCopy = { copying = true }) }
@@ -412,6 +413,7 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             item { SectionTitle("📷  Photos") }
             item { PhotoStrip(photos) { viewing = it } }
         }
+        if (ingredients.isNotEmpty() || steps.isNotEmpty()) item { ScreenshotsRow(repo, s, photoNotes) }
         item { SectionTitle("🥦  Nutrition") }
         item { NutritionSection(repo, s) }
         item { SectionTitle("📝  My notes") }
@@ -668,4 +670,55 @@ private fun LooksWrong() {
         style = MaterialTheme.typography.bodySmall,
         color = androidx.compose.ui.graphics.Color(0xFFB45309),
     )
+}
+
+
+/**
+ * A recipe spread over several screenshots: add them all to one recipe, then read them together
+ * (in the order added) into ingredients and steps.
+ */
+@Composable
+private fun ScreenshotsRow(repo: Repository, s: SavedItem, photoNotes: List<app.kvetinka.data.Note>) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val shots = listOfNotNull(s.screenshotPath) + photoNotes.filter { it.text == Repository.SCREENSHOT_NOTE }.mapNotNull { it.filePath }
+    val pick = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia(12)
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            val paths = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                uris.mapNotNull { u -> app.kvetinka.data.ImageStore.copyIn(context, u)?.also { app.kvetinka.data.ImageStore.normalizeOrientation(context, it) } }
+            }
+            if (s.screenshotPath == null && paths.isNotEmpty()) {
+                repo.saves.update(s.copy(screenshotPath = paths.first()))
+                repo.addScreenshots(s.id, paths.drop(1))
+            } else repo.addScreenshots(s.id, paths)
+            android.widget.Toast.makeText(context, "📸 ${paths.size} added. Tap Read all to fill in the recipe.", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = {
+                app.kvetinka.security.AppLock.skipNextLock()
+                pick.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+            }) { Text("📸 Add screenshots") }
+            if (shots.isNotEmpty()) TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    val texts = shots.mapNotNull { p -> app.kvetinka.extract.Ocr.read(context, app.kvetinka.data.ImageStore.uriFor(context, p)) }
+                    val (ing, st) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { repo.readScreenshots(s.id, texts, null) }
+                    busy = false
+                    android.widget.Toast.makeText(context,
+                        if (ing + st > 0) "Read ${shots.size} screenshots: $ing ingredients, $st steps" else "Couldn't find a recipe in these screenshots yet",
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
+            }) { Text(if (busy) "Reading…" else "📖 Read all ${shots.size}") }
+        }
+        Text(
+            "Recipe on several screenshots? Add them here in order, then Read all puts them together.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }

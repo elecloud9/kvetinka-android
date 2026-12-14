@@ -56,7 +56,7 @@ class QuickSaveActivity : ComponentActivity() {
     private var extractedRecipe = false
 
 
-    data class Shared(val url: String?, val title: String, val image: Uri?, val text: String = "") {
+    data class Shared(val url: String?, val title: String, val image: Uri?, val text: String = "", val moreImages: List<Uri> = emptyList()) {
         /** The original publisher, if the shared text or link names one. */
         val author get() = app.kvetinka.extract.Attribution.guess(sharedText = text, url = url)
     }
@@ -145,8 +145,17 @@ class QuickSaveActivity : ComponentActivity() {
         withContext(Dispatchers.IO) { ImageStore.normalizeOrientation(this@QuickSaveActivity, path) }
         val ocr = Ocr.readWithTitle(this, ImageStore.uriFor(this, path))
         val saveKind = if (kind == SaveKind.RECIPE) SaveKind.SCREENSHOT else kind
+        // The other screenshots of the same recipe, read in the order they were shared.
+        val more = withContext(Dispatchers.IO) {
+            shared.moreImages.mapNotNull { u -> ImageStore.copyIn(this@QuickSaveActivity, u)?.also { ImageStore.normalizeOrientation(this@QuickSaveActivity, it) } }
+        }
+        val moreText = more.mapNotNull { Ocr.read(this, ImageStore.uriFor(this, it)) }
+        val allText = (listOfNotNull(ocr?.text) + moreText).joinToString("\n").ifBlank { null }
         return withContext(Dispatchers.IO) {
-            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, ocr?.text, shared.url, titleHint = ocr?.titleHint).also { lastId = it.id }.message
+            val r = repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, allText, shared.url, titleHint = ocr?.titleHint)
+            if (more.isNotEmpty()) repo.addScreenshots(r.id, more)
+            lastId = r.id
+            r.message + if (more.isNotEmpty()) " (from ${more.size + 1} screenshots)" else ""
         }
     }
 
@@ -202,6 +211,12 @@ class QuickSaveActivity : ComponentActivity() {
                 @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
             val title = subject.ifBlank { text.replace(url.orEmpty(), "").trim() }
+            // Several screenshots shared at once: one recipe, read from all of them in order.
+            if (intent.action == Intent.ACTION_SEND_MULTIPLE) {
+                val list: List<Uri> = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                    else @Suppress("DEPRECATION") intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)) ?: arrayListOf()
+                if (list.isNotEmpty()) return Shared(url, title, list.first(), text, list.drop(1))
+            }
             return Shared(url, title, image, text)
         }
     }

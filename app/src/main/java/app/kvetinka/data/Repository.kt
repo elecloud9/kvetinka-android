@@ -338,11 +338,40 @@ class Repository(private val db: KvetinkaDatabase) {
         return ImageSaveResult(id, title, if (isRecipe) parsed!!.ingredients.size else 0, if (isRecipe) parsed!!.steps.size else 0)
     }
 
+    /** Adds more screenshots (already copied in) to a recipe, as photos in the order given. */
+    suspend fun addScreenshots(saveId: Long, paths: List<String>) {
+        val now = System.currentTimeMillis()
+        paths.forEachIndexed { i, p -> db.saves().insertNote(Note(saveId = saveId, kind = NoteKind.PHOTO, filePath = p, text = SCREENSHOT_NOTE, createdAt = now + i)) }
+    }
+
+    /**
+     * Reads the recipe from all of a save's screenshots together (page 1, page 2…) and puts it in
+     * the recipe, replacing what was read before. Returns ingredients and steps found.
+     */
+    suspend fun readScreenshots(saveId: Long, texts: List<String>, titleHint: String?): Pair<Int, Int> {
+        val joined = texts.joinToString("\n").lines().joinToString("\n") { app.kvetinka.extract.OcrSanity.fix(it) }
+        val parsed = app.kvetinka.extract.TextRecipeParser.parse(joined, titleHint)
+        if (!parsed.looksLikeRecipe) return 0 to 0
+        db.saves().clearIngredients(saveId); db.saves().clearSteps(saveId)
+        db.saves().insertIngredients(parsed.ingredients.mapIndexed { i, t -> Ingredient(saveId = saveId, position = i, originalText = t) })
+        db.saves().insertSteps(parsed.steps.mapIndexed { i, s ->
+            Step(saveId = saveId, position = i, stage = s.stage, title = s.title, originalText = s.text, timerSeconds = s.timerSeconds)
+        })
+        db.saves().get(saveId)?.let { s ->
+            val t = parsed.title
+            if (t != null && (s.title.startsWith("Screenshot", true) || s.title.isBlank())) db.saves().update(s.copy(title = t))
+        }
+        return parsed.ingredients.size to parsed.steps.size
+    }
+
     data class ImageSaveResult(val id: Long, val title: String, val ingredients: Int, val steps: Int) {
         val message get() = if (ingredients + steps > 0) "$title saved: $ingredients ingredients, $steps steps" else "$title saved"
     }
 
     companion object {
+        /** Marks a photo note as a recipe screenshot (read with the others), not a food photo. */
+        const val SCREENSHOT_NOTE = "📸 Screenshot"
+
         /** Maps the site's own category words onto the starting Kvetinka categories. */
         fun guessCategory(hints: List<String>): String? {
             val text = hints.joinToString(" ").lowercase()
