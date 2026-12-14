@@ -44,6 +44,8 @@ This is the first scaffold:
   Inbox. Link-only placeholder saves will be renamed "For later" so "Pinned" means regulars.
 - **Save calendar:** scroll a calendar to a day and see everything saved then, screenshots
   included. Every save already records its date and time.
+- **Quick timers:** one tap to start. Short times (under about 10 minutes) show a visual egg
+  timer, and longer ones a large digital countdown.
 - **Interesting:** an "Interesting" category for curious saves, also shown as a section inside
   each category.
 

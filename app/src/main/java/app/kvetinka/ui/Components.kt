@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /** Small uppercase breadcrumb, e.g. "YOUR RECIPE LIBRARY" or "INBOX / RECIPE". */
@@ -35,11 +36,25 @@ fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null) {
     Box(Modifier.fillMaxWidth()) {
         // Sunflower drawing tucked into the top-right corner, as on the Figma screens.
         SunflowerArt(Modifier.align(Alignment.TopEnd).size(width = 136.dp, height = 109.dp))
-        Column(Modifier.padding(bottom = 12.dp)) {
+        // Big blue headings are centred for easy reading; normal content below stays left-aligned.
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Eyebrow(eyebrow)
-            Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                title,
+                style = MaterialTheme.typography.displaySmall,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+            )
             if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
