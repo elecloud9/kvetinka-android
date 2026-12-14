@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import app.kvetinka.assistant.HelperBubble
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
@@ -35,7 +36,7 @@ class RecipeActivity : FragmentActivity() {
                 app.kvetinka.security.LockGate {
                     androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                         RecipeScreen(repo, saveId, askName = askName, onClose = { finish() })
-                        app.kvetinka.assistant.HelperBubble()
+                        HelperBubble()
                     }
                 }
             }

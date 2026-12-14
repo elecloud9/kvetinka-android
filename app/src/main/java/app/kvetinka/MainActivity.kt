@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import app.kvetinka.ui.theme.LocalIsDark
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
+import app.kvetinka.assistant.HelperBubble
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.enableEdgeToEdge
 import app.kvetinka.ui.KvetinkaApp
@@ -35,7 +36,7 @@ class MainActivity : FragmentActivity() {
                     app.kvetinka.security.LockGate {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
                             KvetinkaApp(repo)
-                            app.kvetinka.assistant.HelperBubble()
+                            HelperBubble()
                         }
                     }
                 }
