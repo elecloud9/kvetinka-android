@@ -173,6 +173,15 @@ internal fun ChangeLineDialog(repo: Repository, saveId: Long, e: LineEdit, onDon
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (e is LineEdit.OfIngredient) {
+                    androidx.compose.material3.FilledTonalButton(onClick = {
+                        scope.launch {
+                            val n = repo.addToBuy(listOf(text), saveId)
+                            android.widget.Toast.makeText(context, if (n > 0) "🛒 Added to your shopping list" else "Already on your shopping list", android.widget.Toast.LENGTH_SHORT).show()
+                            onDone()
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("🛒 Add to shopping list") }
+                }
                 OutlinedTextField(text, { text = it }, minLines = if (isStep) 3 else 1, modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(if (isStep) "e.g. Bake for 25 minutes until golden" else "e.g. 200 g flour") },
                     trailingIcon = { TextButton(onClick = { startDictation() }) { Text("🎙") } })

@@ -69,7 +69,13 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
     // Bottom-bar Inbox tapped: back to the plain Inbox.
     var lastReset by rememberSaveable { mutableStateOf(resetKey) }
-    if (resetKey != lastReset) { lastReset = resetKey; filter = InboxFilter.INBOX; seeAll = false }
+    var showToBuy by rememberSaveable { mutableStateOf(false) }
+    if (resetKey != lastReset) { lastReset = resetKey; filter = InboxFilter.INBOX; seeAll = false; showToBuy = false }
+    if (showToBuy) {
+        androidx.activity.compose.BackHandler { showToBuy = false }
+        ToBuyScreen(repo) { showToBuy = false }
+        return
+    }
     androidx.activity.compose.BackHandler(enabled = seeAll && !app.kvetinka.ui.Selection.active) { seeAll = false }
     var showTip by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -193,7 +199,7 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
                 ) { Text("See all ${others.size} saves · by day, week or month") }
             }
         }
-        item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
+        item { KCard("🛒  To buy", if (toBuyCount == 0) "Your shopping list" else "$toBuyCount to get", "›", onClick = { showToBuy = true }) }
     }
 }
 

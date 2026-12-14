@@ -23,6 +23,17 @@ class Repository(private val db: KvetinkaDatabase) {
         airFryerCategory()
     }
 
+    /** Adds to the shopping list, skipping anything already on it (not yet bought). Returns how many were added. */
+    suspend fun addToBuy(names: List<String>, saveId: Long?): Int {
+        var n = 0
+        for (raw in names) {
+            val name = raw.trim().removePrefix("•").trim()
+            if (name.isEmpty() || db.toBuy().openWithName(name) > 0) continue
+            db.toBuy().insert(ToBuyItem(name = name, forSaveId = saveId)); n++
+        }
+        return n
+    }
+
     /** The Air fryer category, added for everyone (also on phones set up before it existed). */
     suspend fun airFryerCategory(): Long =
         db.categories().byName("Air fryer")?.id ?: db.categories().insert(

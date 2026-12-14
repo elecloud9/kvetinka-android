@@ -130,6 +130,11 @@ interface ToBuyDao {
 
     @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0")
     fun openCount(): Flow<Int>
+
+    @androidx.room.Delete suspend fun delete(item: ToBuyItem)
+    @Query("DELETE FROM to_buy WHERE bought = 1") suspend fun clearBought()
+    @Query("SELECT COUNT(*) FROM to_buy WHERE bought = 0 AND name = :name COLLATE NOCASE") suspend fun openWithName(name: String): Int
+    @Query("SELECT title FROM saves WHERE id = :id") suspend fun recipeTitle(id: Long): String?
 }
 
 @Dao

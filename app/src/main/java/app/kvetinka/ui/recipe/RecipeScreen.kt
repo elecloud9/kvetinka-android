@@ -337,7 +337,17 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
             itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing, factor, editMode) { changing = LineEdit.OfIngredient(ing) } }
         }
         if (ingredients.isNotEmpty() || steps.isNotEmpty()) {
-            item { TextButton(onClick = { changing = LineEdit.NewIngredient }) { Text("+ Add ingredient") } }
+            item {
+                Row {
+                    TextButton(onClick = { changing = LineEdit.NewIngredient }) { Text("+ Add ingredient") }
+                    if (ingredients.isNotEmpty()) TextButton(onClick = {
+                        scope.launch {
+                            val n = repo.addToBuy(ingredients.map { app.kvetinka.scale.Scaler.scaleLine(it.tweakText ?: it.originalText, factor) }, s.id)
+                            android.widget.Toast.makeText(context, "🛒 $n added to your shopping list", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }) { Text("🛒 Add all to list") }
+                }
+            }
         }
         if (steps.isNotEmpty()) {
             item { SectionTitle("🍳  Method") }
