@@ -32,6 +32,20 @@ This is the first scaffold:
 6. Backup and restore as one `.kvetinka` file through the Share menu
 7. One-time sign-in, Nutrition (calories and protein), Slovak and English setting
 8. Optional floating orb and Quick Settings tile for pinning links
+9. **Family cookbook folder:** a shared Google Drive folder that everyone's Kvetinka reads.
+   Anyone in the family can add recipes. Your own tweaks, notes and voice memos stay private.
+   Drive backup can use the same connection.
+
+## Sharing a recipe with family
+
+Tap a save in the Inbox to share it (this button moves to the recipe screen once that's built):
+
+- **Share recipe:** a readable message with photos for WhatsApp, email or texts. Anyone can read
+  it, with or without the app.
+- **Send Kvetinka file:** a small `.kvetinka` file. Tapping it on a phone with Kvetinka adds the
+  recipe to the Inbox, including tweaks and photos.
+
+Tweaks are shared and marked as tweaks. Personal notes and voice memos are never shared.
 
 ## Installing and sharing
 

@@ -33,6 +33,12 @@ interface SaveDao {
     @Insert suspend fun insertIngredients(items: List<Ingredient>)
     @Insert suspend fun insertSteps(items: List<Step>)
     @Insert suspend fun insertNote(note: Note): Long
+
+    // One-shot reads used when sharing a recipe.
+    @Query("SELECT * FROM saves WHERE id = :id") suspend fun get(id: Long): SavedItem?
+    @Query("SELECT * FROM ingredients WHERE saveId = :saveId ORDER BY position") suspend fun ingredientsOnce(saveId: Long): List<Ingredient>
+    @Query("SELECT * FROM steps WHERE saveId = :saveId ORDER BY position") suspend fun stepsOnce(saveId: Long): List<Step>
+    @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind = 'PHOTO' ORDER BY createdAt") suspend fun photosOnce(saveId: Long): List<Note>
 }
 
 data class CategoryWithCount(val id: Long, val name: String, val description: String, val count: Int)
@@ -53,6 +59,9 @@ interface CategoryDao {
 
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM categories WHERE id = :id") suspend fun get(id: Long): Category?
+    @Query("SELECT * FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1") suspend fun byName(name: String): Category?
 }
 
 @Dao

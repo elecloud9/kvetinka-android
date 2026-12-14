@@ -22,6 +22,7 @@ import app.kvetinka.data.Repository
 import app.kvetinka.data.SaveKind
 import app.kvetinka.data.SaveStatus
 import app.kvetinka.data.SavedItem
+import app.kvetinka.sharing.ShareRecipeSheet
 import app.kvetinka.ui.Eyebrow
 import app.kvetinka.ui.KCard
 import app.kvetinka.ui.ScreenHeader
@@ -34,6 +35,9 @@ fun InboxScreen(repo: Repository) {
     val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     var filter by rememberSaveable { mutableStateOf(InboxFilter.INBOX) }
+    // Until the recipe screen (04) exists, tapping a save opens its Share options.
+    var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
+    saves.firstOrNull { it.id == sharing }?.let { ShareRecipeSheet(it, repo) { sharing = null } }
 
     val shown = saves.filter {
         when (filter) {
@@ -67,7 +71,7 @@ fun InboxScreen(repo: Repository) {
                 )
             }
         }
-        items(shown, key = { it.id }) { save -> KCard(save.title, subtitleOf(save), tagOf(save.kind)) }
+        items(shown, key = { it.id }) { save -> KCard(save.title, subtitleOf(save), tagOf(save.kind), onClick = { sharing = save.id }) }
         item { KCard("Scan a recipe", "Handwritten notes or a cookbook page", onClick = { /* TODO: scan flow */ }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }

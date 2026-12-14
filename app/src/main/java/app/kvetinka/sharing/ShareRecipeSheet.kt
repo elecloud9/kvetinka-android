@@ -1,0 +1,66 @@
+package app.kvetinka.sharing
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.kvetinka.data.Repository
+import app.kvetinka.data.SavedItem
+import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.KCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Share one recipe with family: as a WhatsApp-friendly message, or as a Kvetinka file. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val sharer = RecipeSharer(context, repo)
+
+    fun share(asFile: Boolean) = scope.launch {
+        val intent = withContext(Dispatchers.IO) {
+            sharer.load(save.id)?.let { if (asFile) sharer.fileIntent(it) else sharer.messageIntent(it) }
+        }
+        if (intent != null) context.startActivity(intent)
+        else Toast.makeText(context, "Couldn't load this recipe", Toast.LENGTH_SHORT).show()
+        onDismiss()
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Eyebrow("Share with family")
+            Text(save.title, style = MaterialTheme.typography.headlineSmall)
+            KCard(
+                "Share recipe",
+                "A tidy message with photos, for WhatsApp, email or texts. Anyone can read it.",
+                onClick = { share(asFile = false) },
+            )
+            KCard(
+                "Send Kvetinka file",
+                "Opens straight into their Kvetinka app, with your tweaks and photos.",
+                onClick = { share(asFile = true) },
+            )
+            Text(
+                "Your tweaks are included and marked as tweaks. Personal notes and voice memos stay on your phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
