@@ -13,6 +13,8 @@ import app.kvetinka.ui.theme.KvetinkaColors as K
 private val LightScheme = lightColorScheme(
     primary = K.SlovakBlue,
     onPrimary = K.White,
+    primaryContainer = K.SlovakBlue,
+    onPrimaryContainer = K.White,
     secondary = K.SlovakRed,
     onSecondary = K.White,
     background = K.LightBackground,

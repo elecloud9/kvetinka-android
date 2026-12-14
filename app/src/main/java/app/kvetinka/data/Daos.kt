@@ -49,6 +49,7 @@ interface SaveDao {
 
     // One-shot reads used when sharing a recipe.
     @Query("SELECT * FROM saves WHERE id = :id") suspend fun get(id: Long): SavedItem?
+    @Query("SELECT * FROM saves WHERE sourceUrl IS NOT NULL AND screenshotPath IS NULL ORDER BY createdAt") suspend fun linkSavesOnce(): List<SavedItem>
     @Query("SELECT * FROM ingredients WHERE saveId = :saveId ORDER BY position") suspend fun ingredientsOnce(saveId: Long): List<Ingredient>
     @Query("SELECT * FROM steps WHERE saveId = :saveId ORDER BY position") suspend fun stepsOnce(saveId: Long): List<Step>
     @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind = 'PHOTO' ORDER BY createdAt") suspend fun photosOnce(saveId: Long): List<Note>

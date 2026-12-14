@@ -38,6 +38,7 @@ import app.kvetinka.extract.RecipeExtractor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.kvetinka.ui.Eyebrow
+import app.kvetinka.ui.recipe.RecipeActivity
 import app.kvetinka.ui.KCard
 import app.kvetinka.ui.theme.KvetinkaTheme
 import kotlinx.coroutines.launch
@@ -61,6 +62,19 @@ class QuickSaveActivity : ComponentActivity() {
                     onDismiss = { finish() },
                     onSave = { kind ->
                         lifecycleScope.launch {
+                            // Same page shared again: open or fill in the earlier save, never a duplicate.
+                            val existing = if (shared.image == null && shared.url != null)
+                                withContext(Dispatchers.IO) { repo.findByUrl(shared.url) } else null
+                            if (existing != null) {
+                                val hasRecipe = withContext(Dispatchers.IO) { repo.hasRecipe(existing.id) }
+                                val msg = if (kind == SaveKind.RECIPE && !hasRecipe) {
+                                    extractAndSave(repo, shared, intoId = existing.id)
+                                } else "Already in Kvetinka, opened it for you"
+                                Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
+                                RecipeActivity.open(this@QuickSaveActivity, existing.id)
+                                finish()
+                                return@launch
+                            }
                             val msg = when {
                                 kind == SaveKind.RECIPE && shared.url != null -> extractAndSave(repo, shared)
                                 // A shared screenshot is kept in the app and read on the phone, so
@@ -92,14 +106,18 @@ class QuickSaveActivity : ComponentActivity() {
         }
     }
 
-    private suspend fun extractAndSave(repo: app.kvetinka.data.Repository, shared: Shared): String {
+    private suspend fun extractAndSave(repo: app.kvetinka.data.Repository, shared: Shared, intoId: Long? = null): String {
         val url = shared.url!!
         Toast.makeText(this, "Reading the recipe…", Toast.LENGTH_SHORT).show()
-        return when (val result = RecipeExtractor.fromUrl(url)) {
+        val result = RecipeExtractor.fromUrl(url)
+        // Re-shared page without recipe data: keep the earlier save as it is.
+        if (intoId != null && result !is RecipeExtractor.Result.Found) return "Already in Kvetinka, opened it for you"
+        return when (result) {
             is RecipeExtractor.Result.Found -> {
                 val r = result.recipe
-                repo.saveExtracted(r, url)
-                "Recipe saved: ${r.ingredients.size} ingredients, ${r.steps.size} steps"
+                withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId) }
+                (if (intoId != null) "Already saved, recipe added: " else "Recipe saved: ") +
+                    "${r.ingredients.size} ingredients, ${r.steps.size} steps"
             }
             RecipeExtractor.Result.NoRecipeData -> {
                 repo.quickSave(SaveKind.PIN, shared.title, url)

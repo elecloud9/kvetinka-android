@@ -21,10 +21,37 @@ class Repository(private val db: KvetinkaDatabase) {
             )
         )
 
-    /** Saves a recipe found by extraction, with its ingredients and stage-sorted steps. */
-    suspend fun saveExtracted(r: app.kvetinka.extract.SchemaRecipeParser.Recipe, url: String): Long {
+    /** An earlier link save of the same page (ignoring tracking bits), or null. */
+    suspend fun findByUrl(url: String): SavedItem? {
+        val key = UrlKey.of(url)
+        return db.saves().linkSavesOnce().firstOrNull { it.sourceUrl != null && UrlKey.of(it.sourceUrl) == key }
+    }
+
+    /** True when the save already has ingredients or steps to cook from. */
+    suspend fun hasRecipe(id: Long): Boolean =
+        db.saves().ingredientsOnce(id).isNotEmpty() || db.saves().stepsOnce(id).isNotEmpty()
+
+    /**
+     * Saves a recipe found by extraction, with its ingredients and stage-sorted steps.
+     * With [intoId], fills in an earlier link-only save of the same page instead of adding a new one.
+     */
+    suspend fun saveExtracted(r: app.kvetinka.extract.SchemaRecipeParser.Recipe, url: String, intoId: Long? = null): Long {
         val categoryId = guessCategory(r.categoryHints + r.title)?.let { db.categories().byName(it)?.id }
-        val id = db.saves().insert(
+        val existing = intoId?.let { db.saves().get(it) }
+        val id = if (existing != null) {
+            db.saves().update(
+                existing.copy(
+                    kind = SaveKind.RECIPE,
+                    title = r.title,
+                    sourceName = r.siteName ?: existing.sourceName ?: hostOf(url),
+                    servings = r.servings ?: existing.servings,
+                    categoryId = existing.categoryId ?: categoryId,
+                    caloriesKcal = r.caloriesKcal ?: existing.caloriesKcal,
+                    proteinGrams = r.proteinGrams ?: existing.proteinGrams,
+                )
+            )
+            existing.id
+        } else db.saves().insert(
             SavedItem(
                 kind = SaveKind.RECIPE,
                 title = r.title,

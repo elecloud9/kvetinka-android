@@ -141,7 +141,11 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
 private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredient>, steps: List<Step>, onShowShot: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    // Index of the "Method" heading, so a long ingredient list never hides the method.
+    val methodIndex = if (ingredients.isNotEmpty()) ingredients.size + 1 else 0
+    Box(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (ingredients.isEmpty() && steps.isEmpty()) {
             item {
                 Text(
@@ -181,7 +185,16 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                 }
             }
         }
-        item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(72.dp)) }
+    }
+    if (steps.isNotEmpty() && ingredients.isNotEmpty() && list.firstVisibleItemIndex < methodIndex) {
+        androidx.compose.material3.SmallFloatingActionButton(
+            onClick = { scope.launch { list.animateScrollToItem(methodIndex) } },
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp),
+        ) { Text("Method ↓", modifier = Modifier.padding(horizontal = 14.dp)) }
+    }
     }
 }
 
