@@ -16,7 +16,7 @@ import app.kvetinka.data.Repository
 import kotlinx.coroutines.launch
 
 /**
- * After a new save: if it's the same page as an earlier save, it's joined to it automatically;
+ * After a new save: if it's the same page or the same dish name as an earlier save, it's joined automatically;
  * if an earlier save has the same or a similar name, asks "Add to …?". [onDone] gets the id
  * of the recipe that now holds everything.
  */
@@ -31,7 +31,7 @@ fun SameDishCheck(repo: Repository, newId: Long, onDone: (Long) -> Unit) {
             match == null -> onDone(newId)
             match.samePage -> {
                 val kept = repo.merge(listOf(match.save.id, newId)) ?: newId
-                Toast.makeText(context, "Added to \"${match.save.title}\", same page as before", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Added to your recipe \"${match.save.title}\", so there's only one copy", Toast.LENGTH_LONG).show()
                 onDone(kept)
             }
             else -> ask = match

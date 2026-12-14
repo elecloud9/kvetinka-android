@@ -85,6 +85,7 @@ interface SaveDao {
     @Query("SELECT * FROM ingredients WHERE saveId = :saveId ORDER BY position") suspend fun ingredientsOnce(saveId: Long): List<Ingredient>
     @Query("SELECT * FROM steps WHERE saveId = :saveId ORDER BY position") suspend fun stepsOnce(saveId: Long): List<Step>
     @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind = 'PHOTO' ORDER BY createdAt") suspend fun photosOnce(saveId: Long): List<Note>
+    @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind = 'PHOTO' ORDER BY createdAt") fun photosFor(saveId: Long): Flow<List<Note>>
 }
 
 data class CategoryWithCount(val id: Long, val name: String, val description: String, val count: Int)

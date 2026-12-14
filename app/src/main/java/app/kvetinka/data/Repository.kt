@@ -92,7 +92,9 @@ class Repository(private val db: KvetinkaDatabase) {
         val me = db.saves().get(id) ?: return null
         val others = db.saves().allOnce().filter { it.id != id }
         me.sourceUrl?.let { u -> val k = UrlKey.of(u); others.firstOrNull { it.sourceUrl != null && UrlKey.of(it.sourceUrl) == k }?.let { return SameDish(it, true) } }
-        return others.firstOrNull { DishName.same(me.title, it.title) }?.let { SameDish(it, false) }
+        // Exactly the same dish name: join without asking. Similar names: ask.
+        return others.firstOrNull { DishName.same(me.title, it.title) }
+            ?.let { SameDish(it, samePage = DishName.core(me.title) == DishName.core(it.title)) }
     }
 
     /**

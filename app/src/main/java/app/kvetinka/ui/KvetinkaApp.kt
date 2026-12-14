@@ -72,7 +72,7 @@ fun KvetinkaApp(repo: Repository) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
                 when (tab) {
                     Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS }, onOpenCalendar = { tab = Tab.CALENDAR })
-                    Tab.CATEGORIES -> CategoriesScreen(repo)
+                    Tab.CATEGORIES -> CategoriesScreen(repo, onOpenSettings = { tab = Tab.SETTINGS })
                     Tab.CALENDAR -> app.kvetinka.ui.screens.CalendarScreen(repo)
                     Tab.SETTINGS -> SettingsScreen(onBack = { tab = Tab.INBOX })
                 }

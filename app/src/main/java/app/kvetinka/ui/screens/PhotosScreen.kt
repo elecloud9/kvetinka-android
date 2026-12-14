@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,10 +44,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** All photos in a grid: food photos, cooking photos, screenshots and scans. Tap one to open its recipe. */
+/** All photos in a grid: food photos, cooking photos, screenshots and scans. Tap one to see it full screen, then open its recipe. */
 @Composable
 fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
     val context = LocalContext.current
+    var viewing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.kvetinka.data.PhotoItem?>(null) }
+    viewing?.let { p ->
+        app.kvetinka.ui.recipe.ScreenshotViewer(p.path, action = "Open ${p.title}" to { RecipeActivity.open(context, p.saveId) }) { viewing = null }
+    }
     val photos by repo.saves.photos().collectAsStateWithLifecycle(initialValue = emptyList())
     val actions = LocalPhotoActions.current
     LazyVerticalGrid(
@@ -75,7 +80,7 @@ fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
             Box(
                 Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(10.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable { RecipeActivity.open(context, p.saveId) },
+                    .clickable { viewing = p },
                 contentAlignment = Alignment.BottomStart,
             ) {
                 Thumbnail(File(context.filesDir, p.path))

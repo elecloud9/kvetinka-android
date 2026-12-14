@@ -37,7 +37,7 @@ private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
 @Composable
-fun CategoriesScreen(repo: Repository) {
+fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var openName by rememberSaveable { mutableStateOf("") }
     val current = open
@@ -58,7 +58,13 @@ fun CategoriesScreen(repo: Repository) {
         contentPadding = PaddingValues(top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { ScreenHeader("Your recipe library", "Categories", "Browse recipes and ideas by type.") }
+        item {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+                ScreenHeader("Your recipe library", "Categories", "Browse recipes and ideas by type.")
+                app.kvetinka.ui.KChip("⚙", false, onClick = onOpenSettings,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
+            }
+        }
         item { KCard("📷  Photos", "Every food photo, scan and screenshot", "›", onClick = { open = PHOTOS }) }
         items(cats, key = { it.id }) { c ->
             KCard(c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })

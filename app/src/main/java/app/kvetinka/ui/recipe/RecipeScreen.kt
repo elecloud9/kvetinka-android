@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -222,6 +223,11 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
     val scope = rememberCoroutineScope()
     // Index of the "Method" heading, so a long ingredient list never hides the method.
     val methodIndex = if (ingredients.isNotEmpty()) ingredients.size + 1 else 0
+    // Every photo and screenshot that belongs to this recipe (joined saves bring theirs along).
+    val photoNotes by remember(s.id) { repo.saves.photosFor(s.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val photos = listOfNotNull(s.screenshotPath) + photoNotes.mapNotNull { it.filePath }
+    var viewing by remember { mutableStateOf<String?>(null) }
+    viewing?.let { ScreenshotViewer(it) { viewing = null } }
     // Press and hold a line to fix how it was read (text, and the save action).
     var editing by remember { mutableStateOf<Pair<String, (String) -> Unit>?>(null) }
     editing?.let { (text, save) ->
@@ -275,6 +281,10 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
                     }
                 }
             }
+        }
+        if (photos.isNotEmpty()) {
+            item { SectionTitle("Photos") }
+            item { PhotoStrip(photos) { viewing = it } }
         }
         item { SectionTitle("Nutrition") }
         item { NutritionSection(repo, s) }
@@ -395,7 +405,7 @@ private fun stageLabel(stage: CookStage) = when (stage) {
 }
 
 @Composable
-private fun rememberImage(path: String, maxSide: Int): ImageBitmap? {
+internal fun rememberImage(path: String, maxSide: Int): ImageBitmap? {
     val context = LocalContext.current
     val state = produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) {
@@ -431,7 +441,7 @@ private fun ShotPreview(path: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ScreenshotViewer(path: String, onDismiss: () -> Unit) {
+fun ScreenshotViewer(path: String, action: Pair<String, () -> Unit>? = null, onDismiss: () -> Unit) {
     val img = rememberImage(path, 2400)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -456,6 +466,12 @@ private fun ScreenshotViewer(path: String, onDismiss: () -> Unit) {
                     )
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Text("✕  Close") }
+                action?.let { (label, go) ->
+                    androidx.compose.material3.Button(
+                        onClick = { onDismiss(); go() },
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp),
+                    ) { Text(label) }
+                }
             }
         }
     }
@@ -479,4 +495,18 @@ private fun SourceDialog(author: String?, site: String?, onDismiss: () -> Unit, 
         confirmButton = { TextButton(onClick = { onSave(a, w) }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** A row of thumbnails; tap one to see it full screen. */
+@Composable
+private fun PhotoStrip(paths: List<String>, onOpen: (String) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(paths.size) { i ->
+            val img = rememberImage(paths[i], 400)
+            Surface(onClick = { onOpen(paths[i]) }, shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.size(110.dp)) {
+                if (img != null) Image(img, contentDescription = "Photo ${i + 1}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
 }
