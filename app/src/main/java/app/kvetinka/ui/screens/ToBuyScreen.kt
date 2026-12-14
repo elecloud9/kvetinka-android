@@ -70,7 +70,7 @@ fun ToBuyScreen(repo: Repository, onBack: () -> Unit) {
                     val list = items.filter { !it.bought }.joinToString("\n") { "☐ " + it.name }
                     context.startActivity(Intent.createChooser(
                         Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "🛒 Shopping list\n$list"), "Share list"))
-                }) { Text("Share") }
+                }) { Text("🍰 Share") }
             }
             Eyebrow("🛒 To buy · ${items.count { !it.bought }}")
         }

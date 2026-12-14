@@ -205,12 +205,12 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     ),
                     elevation = androidx.compose.material3.ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                ) { Text("⤴  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
+                ) { Text("🍰  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
             }
             if (reviewTip) app.kvetinka.ui.TipCard(
                 "Please check what Kvetinka read. Press and hold any ingredient or step to fix it, or clear it to remove it."
             ) { reviewTip = false }
-            else if (recipeTip) app.kvetinka.ui.TipCard("Tap the name to rename it. Press and hold a line to fix it. Share · Pin has Organise and Delete.") { recipeTip = false }
+            else if (recipeTip) app.kvetinka.ui.TipCard("Tap the name to rename it. Press and hold a line to fix it. 🍰 Share · Pin has Organise and Delete.") { recipeTip = false }
             // Header shrinks while you read: the chip rows fold away once you scroll.
             val collapsed = mode == Mode.RECIPE &&
                 (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)

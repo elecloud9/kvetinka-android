@@ -54,14 +54,14 @@ fun ShareRecipeSheet(save: SavedItem, repo: Repository, onDelete: (() -> Unit)? 
                 if (save.favorite) "★  Remove from favourites" else "☆  Add to favourites",
                 onClick = { scope.launch { repo.saves.setFavorite(save.id, !save.favorite); onDismiss() } },
             )
-            Eyebrow("Share with family", Modifier.padding(top = 6.dp))
+            Eyebrow("🍰 Share a slice with friends and family", Modifier.padding(top = 6.dp))
             KCard(
-                "Share recipe",
+                "🍰  Send to a friend",
                 "A tidy message with photos, for WhatsApp, email or texts. Anyone can read it.",
                 onClick = { share(asFile = false) },
             )
             KCard(
-                "Send Kvetinka file",
+                "🌻  Send Kvetinka file",
                 "Opens straight into their Kvetinka app, with your tweaks and photos.",
                 onClick = { share(asFile = true) },
             )
