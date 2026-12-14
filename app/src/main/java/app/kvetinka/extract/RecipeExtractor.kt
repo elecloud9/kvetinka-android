@@ -90,7 +90,7 @@ object RecipeExtractor {
 
     private const val UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
 
-    private fun download(url: String, maxBytes: Int = 4 * 1024 * 1024): String {
+    internal fun download(url: String, maxBytes: Int = 4 * 1024 * 1024): String {
         val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000

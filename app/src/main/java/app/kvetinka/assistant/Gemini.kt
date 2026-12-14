@@ -112,4 +112,45 @@ object Gemini {
         val answer = parts?.let { p -> (0 until p.length()).joinToString("") { p.getJSONObject(it).optString("text") } }?.trim()
         answer?.takeIf { it.isNotEmpty() } ?: throw GeminiException("No answer this time. Try asking another way.")
     }
+
+    /**
+     * Reads a recipe out of a video. YouTube videos are watched by Gemini directly (sound and
+     * picture); for other sites, the caption and any transcript text are sent instead.
+     * Returns plain text with TITLE, SERVES, INGREDIENTS and METHOD sections.
+     */
+    suspend fun recipeFromVideo(prefs: HelperPrefs, youtubeUrl: String?, text: String?): String = withContext(Dispatchers.IO) {
+        val key = prefs.apiKey
+        if (key.isBlank()) throw GeminiException("No Gemini key")
+        val ask = """
+            Write out the recipe from this cooking video${if (text != null) " (its caption and transcript are below)" else ""}.
+            Use exactly this format, in the video's language, with nothing before or after:
+            TITLE: <dish name>
+            SERVES: <number, or leave empty>
+            INGREDIENTS
+            - <amount and ingredient, one per line>
+            METHOD
+            1. <step>
+            If there is no recipe in it, answer only: NO RECIPE
+        """.trimIndent() + (text?.let { "\n\n" + it.take(30_000) } ?: "")
+        val parts = JSONArray()
+        if (youtubeUrl != null) parts.put(JSONObject().put("file_data", JSONObject().put("file_uri", youtubeUrl)))
+        parts.put(JSONObject().put("text", ask))
+        val body = JSONObject().put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+        var model = prefs.model
+        var (code, out) = post("$BASE/models/$model:generateContent?key=$key", body)
+        if (code == 404) discoverModel(key)?.let { found ->
+            model = found; prefs.model = found
+            val r = post("$BASE/models/$model:generateContent?key=$key", body); code = r.first; out = r.second
+        }
+        if (code !in 200..299) {
+            val msg = runCatching { JSONObject(out).getJSONObject("error").getString("message") }.getOrNull()
+            throw GeminiException(when (code) {
+                429 -> "the free Gemini allowance is used up for now"
+                400, 403 -> "Gemini couldn't open this video" + (msg?.let { " ($it)" } ?: "")
+                else -> msg ?: "Gemini error $code"
+            }, code)
+        }
+        val p = JSONObject(out).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+        p?.let { a -> (0 until a.length()).joinToString("") { a.getJSONObject(it).optString("text") } }?.trim().orEmpty()
+    }
 }

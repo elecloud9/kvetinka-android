@@ -152,6 +152,20 @@ class QuickSaveActivity : ComponentActivity() {
 
     private suspend fun extractAndSave(repo: app.kvetinka.data.Repository, shared: Shared, intoId: Long? = null): String {
         val url = shared.url!!
+        if (app.kvetinka.extract.VideoRecipe.isVideo(url)) {
+            Toast.makeText(this, "Reading the recipe from the video…", Toast.LENGTH_LONG).show()
+            return when (val v = app.kvetinka.extract.VideoRecipe.extract(this, url)) {
+                is app.kvetinka.extract.VideoRecipe.Outcome.Found -> {
+                    lastId = withContext(Dispatchers.IO) { repo.saveExtracted(v.recipe, url, intoId, sharedText = shared.text) }
+                    extractedRecipe = true
+                    "Recipe saved ${v.how}: ${v.recipe.ingredients.size} ingredients, ${v.recipe.steps.size} steps"
+                }
+                is app.kvetinka.extract.VideoRecipe.Outcome.NotFound -> {
+                    if (intoId == null) lastId = repo.quickSave(SaveKind.PIN, shared.title, url, author = shared.author)
+                    v.message
+                }
+            }
+        }
         Toast.makeText(this, "Reading the recipe…", Toast.LENGTH_SHORT).show()
         val result = RecipeExtractor.fromUrl(url)
         // Re-shared page without recipe data: keep the earlier save as it is.
