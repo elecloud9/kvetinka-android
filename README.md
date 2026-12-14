@@ -30,7 +30,8 @@ This is the first scaffold:
 4. To buy (07), review unused saves (09) and archive search (10)
 5. Save as idea with a required category (11)
 6. Backup and restore as one `.kvetinka` file through the Share menu
-7. One-time sign-in, Nutrition (calories and protein), Slovak and English setting
+7. One-time sign-in, Nutrition (calories and protein), English, Slovak and Czech setting
+8. Translate recipe (ML Kit on-device, offline for cs/sk/en): translation shown beside the original, never replacing it; Czech units and words in ingredient reading
 8. Optional floating orb and Quick Settings tile for pinning links
 9. **Family cookbook folder:** a shared Google Drive folder that everyone's Kvetinka reads.
    Anyone in the family can add recipes. Your own tweaks, notes and voice memos stay private.
