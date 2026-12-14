@@ -93,7 +93,7 @@ fun KCard(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
-    /** Keep long cards to about twice the normal height, with ▾ to show the rest. */
+    /** Keep long cards to about one and a half times the normal height: the name gets up to two lines, the details one, and ▾ shows the rest. */
     collapsible: Boolean = false,
 ) {
     val shape = RoundedCornerShape(12.dp)
@@ -111,7 +111,7 @@ fun KCard(
                 if (subtitle != null) {
                     Text(
                         subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = if (cap) 2 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        maxLines = if (cap) 1 else Int.MAX_VALUE, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         onTextLayout = { if (it.hasVisualOverflow) overflows = true },
                     )
                 }
