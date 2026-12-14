@@ -51,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -80,6 +81,14 @@ private enum class Mode { RECIPE, COOK }
 
 /** Tint for the faded logo behind recipes. */
 private val LogoTint = androidx.compose.ui.graphics.Color(0xFF0F9488)
+
+/** Soft faded pink for the "Up next" line: deeper on light backgrounds, paler on dark. */
+@Composable
+private fun UpNextPink(): androidx.compose.ui.graphics.Color {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return if (dark) androidx.compose.ui.graphics.Color(0xFFF2A7BB).copy(alpha = 0.8f)
+    else androidx.compose.ui.graphics.Color(0xFFC0627E).copy(alpha = 0.75f)
+}
 
 @Composable
 fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClose: () -> Unit) {
@@ -119,9 +128,13 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
             // PlumbSnap teal (#0F9488), as faint as it can be while still showing.
-            alpha = 0.08f,
-            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(LogoTint),
-            modifier = Modifier.align(Alignment.Center).size(320.dp),
+            // Modulate keeps the orb's own shading (flowers, ribbons) washed in teal,
+            // instead of flattening it into a plain disc.
+            alpha = 0.07f,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(
+                LogoTint, androidx.compose.ui.graphics.BlendMode.Modulate,
+            ),
+            modifier = Modifier.align(Alignment.Center).size(300.dp),
         )
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
             if (mode == Mode.COOK) {
@@ -416,7 +429,7 @@ private fun CookBody(repo: Repository, s: SavedItem, steps: List<Step>, index: I
         steps.getOrNull(i + 1)?.let { next ->
             Text(
                 "Up next: " + (next.tweakText ?: next.originalText),
-                textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center, color = UpNextPink(),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
