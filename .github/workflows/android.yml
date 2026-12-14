@@ -3,12 +3,19 @@ name: Android build
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KVETINKA_VERSION_CODE: ${{ github.run_number }}
+      HAS_KEY: ${{ secrets.KVETINKA_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,10 +23,46 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version name from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: echo "KVETINKA_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
-      - name: Upload APK
+
+      - name: Restore release key
+        if: env.HAS_KEY == 'true' && github.event_name != 'pull_request'
+        run: |
+          echo "${{ secrets.KVETINKA_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/kvetinka-release.jks"
+          echo "KVETINKA_KEYSTORE_PATH=$RUNNER_TEMP/kvetinka-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        if: env.KVETINKA_KEYSTORE_PATH != ''
+        env:
+          KVETINKA_KEYSTORE_PASSWORD: ${{ secrets.KVETINKA_KEYSTORE_PASSWORD }}
+          KVETINKA_KEY_PASSWORD: ${{ secrets.KVETINKA_KEY_PASSWORD }}
+          KVETINKA_KEY_ALIAS: ${{ secrets.KVETINKA_KEY_ALIAS }}
+        run: |
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "kvetinka-${KVETINKA_VERSION_NAME:-build}-${KVETINKA_VERSION_CODE}.apk"
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: kvetinka-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload signed release APK
+        if: env.KVETINKA_KEYSTORE_PATH != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: kvetinka-release-apk
+          path: kvetinka-*.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && env.KVETINKA_KEYSTORE_PATH != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          files: kvetinka-*.apk
+          generate_release_notes: true

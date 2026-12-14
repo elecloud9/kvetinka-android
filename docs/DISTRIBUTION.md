@@ -16,12 +16,26 @@ Things to know:
 - **Sign every build with the same release key.** Android only installs an update over an
   existing app if both are signed with the same key. If the key changes, they have to uninstall
   the app first, and its on-device data is lost unless they restore a backup.
-  - At the moment CI builds **debug** APKs. Each CI run can generate a new debug key, so
-    those builds may not install over each other. Before sharing the app, we'll add a release
-    keystore, stored as a GitHub Actions secret and never committed to the repo, and build
-    signed release APKs.
-  - Keep a copy of the keystore and its passwords somewhere safe. Without them, you can never
+  - The release key is stored as four GitHub Actions secrets (`KVETINKA_KEYSTORE_BASE64`,
+    `KVETINKA_KEYSTORE_PASSWORD`, `KVETINKA_KEY_PASSWORD`, `KVETINKA_KEY_ALIAS`) and is never
+    committed. Once the secrets are set, every push to `main` also builds a **signed release
+    APK** (artifact `kvetinka-release-apk`). Share that one, not the debug APK.
+  - Each CI run increases the version code automatically, so a newer APK installs over an
+    older one.
+  - Keep a copy of the keystore and its password somewhere safe. Without them, you can never
     publish an update that installs over the existing app.
+
+### Publishing a version
+
+Tag a commit to publish a GitHub Release with the signed APK attached:
+
+```
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Then send people the link to the release page.
+
 - **Updates don't arrive by themselves.** You send a new link for every version, unless we add
   an in-app "new version available" check later.
 
