@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package app.kvetinka.ui.recipe
 
 import android.content.Intent
@@ -6,6 +8,11 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -195,6 +202,23 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
     val scope = rememberCoroutineScope()
     // Index of the "Method" heading, so a long ingredient list never hides the method.
     val methodIndex = if (ingredients.isNotEmpty()) ingredients.size + 1 else 0
+    // Press and hold a line to fix how it was read (text, and the save action).
+    var editing by remember { mutableStateOf<Pair<String, (String) -> Unit>?>(null) }
+    editing?.let { (text, save) ->
+        var value by remember(text) { mutableStateOf(text) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text("Fix this line") },
+            text = { androidx.compose.material3.OutlinedTextField(value, { value = it }, minLines = 2) },
+            confirmButton = { TextButton(onClick = { save(value); editing = null }) { Text("Save") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { save(""); editing = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = { editing = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
     Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (ingredients.isEmpty() && steps.isEmpty()) {
@@ -211,12 +235,15 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
         }
         if (ingredients.isNotEmpty()) {
             item { SectionTitle("Ingredients") }
-            itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing) }
+            itemsIndexed(ingredients, key = { _, i -> "i" + i.id }) { _, ing -> IngredientLine(ing) { editing = ing.originalText to { t: String -> scope.launch { repo.editIngredient(ing, t) } } } }
         }
         if (steps.isNotEmpty()) {
             item { SectionTitle("Method") }
             itemsIndexed(steps, key = { _, st -> "s" + st.id }) { i, st ->
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    Modifier.combinedClickable(onClick = {}, onLongClick = { editing = st.originalText to { t: String -> scope.launch { repo.editStep(st, t) } } }),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text("${i + 1}.  ${app.kvetinka.units.stepIn(st.tweakText ?: st.originalText, app.kvetinka.units.LocalUnitSystem.current)}", style = MaterialTheme.typography.bodyLarge)
                     if (st.tweakText != null) {
                         Text("Original: ${st.originalText}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -265,11 +292,11 @@ private fun SectionTitle(text: String) {
 
 /** Your tweak is shown in the tweak colour, with the original kept visible underneath. */
 @Composable
-private fun IngredientLine(ing: Ingredient) {
+private fun IngredientLine(ing: Ingredient, onEdit: () -> Unit = {}) {
     val units = app.kvetinka.units.LocalUnitSystem.current
     if (ing.tweakText == null) {
         val shown = app.kvetinka.units.ingredientIn(ing.originalText, units)
-        Column {
+        Column(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onEdit)) {
             Text("•  $shown", style = MaterialTheme.typography.bodyLarge)
             if (shown != ing.originalText) {
                 Text("    (${ing.originalText})", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -356,7 +383,17 @@ private fun rememberImage(path: String, maxSide: Int): ImageBitmap? {
                 BitmapFactory.decodeFile(f.path, bounds)
                 var sample = 1
                 while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
-                BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+                val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = sample })
+                    ?: return@runCatching null
+                // Older photos may still carry a "rotate me" note; respect it.
+                val deg = when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                    android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+                (if (deg == 0f) b else android.graphics.Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(deg) }, true))
+                    .asImageBitmap()
             }.getOrNull()
         }
     }
@@ -378,11 +415,22 @@ private fun ScreenshotViewer(path: String, onDismiss: () -> Unit) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
                 if (img != null) {
+                    // Fits the whole page on screen; pinch to zoom, drag to move, double-tap to reset.
+                    var scale by remember { mutableStateOf(1f) }
+                    var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
                     Image(
                         img,
-                        contentDescription = "Saved screenshot",
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                        contentDescription = "Saved photo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    scale = (scale * zoom).coerceIn(1f, 6f)
+                                    offset = if (scale == 1f) androidx.compose.ui.geometry.Offset.Zero else offset + pan
+                                }
+                            }
+                            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { scale = 1f; offset = androidx.compose.ui.geometry.Offset.Zero }) }
+                            .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y },
                     )
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Text("✕  Close") }

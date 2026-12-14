@@ -27,6 +27,13 @@ class Repository(private val db: KvetinkaDatabase) {
         title.trim().takeIf { it.isNotEmpty() }?.let { db.saves().update(s.copy(title = it)) }
     }
 
+    /** Fix a line that was read wrongly. Empty text removes it. */
+    suspend fun editIngredient(ing: Ingredient, text: String) =
+        if (text.isBlank()) db.saves().deleteIngredient(ing) else db.saves().updateIngredient(ing.copy(originalText = text.trim()))
+
+    suspend fun editStep(step: Step, text: String) =
+        if (text.isBlank()) db.saves().deleteStep(step) else db.saves().updateStep(step.copy(originalText = text.trim()))
+
     /** Edit the "Recipe by … · site" line by hand. */
     suspend fun setSource(id: Long, author: String?, site: String?) {
         val s = db.saves().get(id) ?: return
@@ -124,8 +131,9 @@ class Repository(private val db: KvetinkaDatabase) {
         imagePath: String,
         text: String?,
         url: String? = null,
+        titleHint: String? = null,
     ): ImageSaveResult {
-        val parsed = text?.let { app.kvetinka.extract.TextRecipeParser.parse(it) }
+        val parsed = text?.let { app.kvetinka.extract.TextRecipeParser.parse(it, titleHint) }
         val isRecipe = parsed?.looksLikeRecipe == true
         val title = parsed?.title?.takeIf { isRecipe } ?: fallbackTitle
         val categoryId = if (isRecipe) guessCategory(listOf(title) + parsed!!.ingredients)?.let { db.categories().byName(it)?.id } else null
@@ -134,7 +142,7 @@ class Repository(private val db: KvetinkaDatabase) {
                 kind = kind,
                 title = title,
                 sourceUrl = url,
-                sourceName = url?.let(::hostOf) ?: if (kind == SaveKind.SCAN) "Scanned" else null,
+                sourceName = url?.let(::hostOf),
                 screenshotPath = imagePath,
                 author = app.kvetinka.extract.Attribution.guess(url = url, ocrText = text),
                 categoryId = categoryId,

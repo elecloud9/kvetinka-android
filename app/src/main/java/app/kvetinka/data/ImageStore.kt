@@ -27,5 +27,29 @@ object ImageStore {
     fun uriFor(context: Context, path: String): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.files", File(context.filesDir, path))
 
+    /**
+     * Cameras often save photos sideways with a "rotate me" note (EXIF). Turn the pixels the right
+     * way up once, so text reading and every preview see an upright page.
+     */
+    fun normalizeOrientation(context: Context, path: String) = runCatching {
+        val f = File(context.filesDir, path)
+        val exif = android.media.ExifInterface(f.path)
+        val deg = when (exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> return@runCatching
+        }
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.path, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 3200) sample *= 2
+        val src = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return@runCatching
+        val rotated = android.graphics.Bitmap.createBitmap(src, 0, 0, src.width, src.height, android.graphics.Matrix().apply { postRotate(deg) }, true)
+        f.outputStream().use { rotated.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+        // The new file has no rotation note, so nothing turns it a second time.
+    }
+
     fun exists(context: Context, path: String) = File(context.filesDir, path).let { it.isFile && it.length() > 0 }
 }

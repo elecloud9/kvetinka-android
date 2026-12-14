@@ -120,10 +120,11 @@ class QuickSaveActivity : ComponentActivity() {
         val path = withContext(Dispatchers.IO) { ImageStore.copyIn(this@QuickSaveActivity, shared.image!!) }
             ?: return "Couldn't read that image"
         Toast.makeText(this, "Reading the screenshot…", Toast.LENGTH_SHORT).show()
-        val text = Ocr.read(this, ImageStore.uriFor(this, path))
+        withContext(Dispatchers.IO) { ImageStore.normalizeOrientation(this@QuickSaveActivity, path) }
+        val ocr = Ocr.readWithTitle(this, ImageStore.uriFor(this, path))
         val saveKind = if (kind == SaveKind.RECIPE) SaveKind.SCREENSHOT else kind
         return withContext(Dispatchers.IO) {
-            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, text, shared.url).also { lastId = it.id }.message
+            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, ocr?.text, shared.url, titleHint = ocr?.titleHint).also { lastId = it.id }.message
         }
     }
 

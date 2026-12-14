@@ -26,7 +26,28 @@ object TextRecipeParser {
         RegexOption.IGNORE_CASE,
     )
 
-    fun parse(text: String): Parsed {
+    /** "Makes 25", "Serves 4", "Porcie: 6": never a title. */
+    private val servingsLine = Regex("""^(makes|serves|yields?|for|porci[ae]|počet porcií|na)\b.*\d""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Fixes common OCR slips on cookbook pages: "o2"/"0z" for oz, "8" or "9" for g in
+     * "225 8/8 oz", and keeps the metric half of dual amounts ("225 g/8 oz butter" -> "225 g butter").
+     */
+    fun cleanOcrLine(line: String): String {
+        var l = line
+        l = Regex("""(\d)\s*(?:o2|0z|02|oZ|Oz)\b""").replace(l) { "${it.groupValues[1]} oz" }
+        l = Regex("""(\d)\s+[89gq]\s*/\s*(\d)""").replace(l) { "${it.groupValues[1]} g/${it.groupValues[2]}" }
+        l = Regex("""(\d)\s*[89]\s*/\s*(\d+(?:\s*[\d/½¼¾]+)?)\s*(oz|cups?|lb)""", RegexOption.IGNORE_CASE)
+            .replace(l) { "${it.groupValues[1]} g/${it.groupValues[2]} ${it.groupValues[3]}" }
+        l = Regex("""(\d)\s*(?:mI|rnl|m1)\b""").replace(l) { "${it.groupValues[1]} ml" }
+        // Dual amounts: keep the metric one.
+        l = Regex("""^(\s*[\d.,½¼¾]+\s*(?:g|kg|ml|l))\s*/\s*[\d.,/ ½¼¾]+\s*(?:oz|lb|cups?|fl oz|pints?|tbsp|tsp)\b\.?""", RegexOption.IGNORE_CASE)
+            .replace(l) { it.groupValues[1] }
+        return l.replace(Regex("\\s+"), " ").trim()
+    }
+
+    /** [titleHint]: the largest text on the page, from OCR, used when it isn't a servings line. */
+    fun parse(text: String, titleHint: String? = null): Parsed {
         val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) return Parsed(null, emptyList(), emptyList())
 
@@ -57,6 +78,7 @@ object TextRecipeParser {
                     else -> method += line
                 }
                 Section.UNKNOWN -> when {
+                    servingsLine.containsMatchIn(line) -> Unit
                     title == null && ingredients.isEmpty() && method.isEmpty() && !quantity.containsMatchIn(line) && line.length <= 60 -> title = line
                     num != null && num.groupValues[2].length > 25 -> method += num.groupValues[2]
                     quantity.containsMatchIn(line) && line.length <= 60 -> ingredients += bul ?: line
@@ -73,7 +95,13 @@ object TextRecipeParser {
         val steps = cleanSteps.mapIndexed { i, s ->
             SchemaRecipeParser.ParsedStep("", s, StageGuesser.stageFor(s, i, cleanSteps.size), StageGuesser.timerSeconds(s))
         }
-        return Parsed(title, ingredients.map { it.replace(Regex("\\s+"), " ").trim() }, steps)
+        val bestTitle = titleHint?.trim()?.takeIf { it.length in 3..60 && !servingsLine.containsMatchIn(it) && !quantity.containsMatchIn(it) }
+            ?: title
+        return Parsed(
+            bestTitle?.let { t -> if (t == t.uppercase() && t.any(Char::isLetter)) t.lowercase().replaceFirstChar { it.titlecase() } else t },
+            ingredients.map { cleanOcrLine(it) },
+            steps,
+        )
     }
 
     private enum class Section { UNKNOWN, INGREDIENTS, METHOD, STOP }

@@ -77,20 +77,21 @@ private fun process(context: Context, path: String, food: Boolean) {
     val app = context.applicationContext as KvetinkaApplication
     val repo = app.repository
     app.appScope.launch {
+        ImageStore.normalizeOrientation(app, path)
         val r = if (food) {
             val title = "Food photo · " + SimpleDateFormat("d MMM", Locale.getDefault()).format(Date())
             repo.saveFromImage(SaveKind.IDEA, title, path, text = null)
         } else {
             withContext(Dispatchers.Main) { toast(app, "Reading the recipe…") }
-            val text = Ocr.read(app, ImageStore.uriFor(app, path))
-            repo.saveFromImage(SaveKind.SCAN, "Scanned recipe", path, text)
+            val ocr = Ocr.readWithTitle(app, ImageStore.uriFor(app, path))
+            repo.saveFromImage(SaveKind.SCAN, "Scanned recipe", path, ocr?.text, titleHint = ocr?.titleHint)
         }
         withContext(Dispatchers.Main) {
             toast(
                 app,
                 when {
                     food -> "Food photo saved to your Inbox and Photos"
-                    r.ingredients + r.steps > 0 -> "${r.message}. It's in your Inbox."
+                    r.ingredients + r.steps > 0 -> "${r.message}. Check it: press and hold any line to fix it."
                     else -> "Photo saved to your Inbox. No recipe text found, so try a sharper, closer photo."
                 },
             )

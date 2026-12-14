@@ -62,6 +62,10 @@ interface SaveDao {
     fun steps(saveId: Long): Flow<List<Step>>
 
     @Insert suspend fun insertIngredients(items: List<Ingredient>)
+    @Update suspend fun updateIngredient(item: Ingredient)
+    @androidx.room.Delete suspend fun deleteIngredient(item: Ingredient)
+    @Update suspend fun updateStep(item: Step)
+    @androidx.room.Delete suspend fun deleteStep(item: Step)
     @Insert suspend fun insertSteps(items: List<Step>)
     @Insert suspend fun insertNote(note: Note): Long
 

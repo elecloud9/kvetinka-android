@@ -62,4 +62,21 @@ class TextRecipeParserTest {
     @Test fun `random text is not a recipe`() {
         assertFalse(TextRecipeParser.parse("Happy birthday Anna!\nSee you on Sunday").looksLikeRecipe)
     }
+
+    @Test fun ocrDualUnitsKeepMetric() {
+        assertEquals("225 g butter, melted", TextRecipeParser.cleanOcrLine("225 8/8 o2 butter, melted"))
+        assertEquals("450 g walnuts", TextRecipeParser.cleanOcrLine("450 g/1 lb walnuts"))
+        assertEquals("250 ml water", TextRecipeParser.cleanOcrLine("250 mI water"))
+    }
+
+    @Test fun servingsLineIsNotTitle() {
+        val p = TextRecipeParser.parse("MAKES 25\nBaklava\nIngredients\n225 g/8 oz butter\n450 g walnuts\nMethod\nPreheat the oven to 180C and brush the tin with butter.")
+        assertEquals("Baklava", p.title)
+        assertEquals("225 g butter", p.ingredients.first())
+    }
+
+    @Test fun titleHintWinsAndIsTidied() {
+        val p = TextRecipeParser.parse("MAKES 25\nIngredients\n450 g walnuts", titleHint = "BAKLAVA")
+        assertEquals("Baklava", p.title)
+    }
 }
