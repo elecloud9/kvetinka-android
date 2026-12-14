@@ -40,6 +40,9 @@ object AppNav { var openCalendar by mutableStateOf(false) }
 @Composable
 fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
+    // Tapping a bottom tab you're already on takes you back to its start (clears filters, closes sub-screens).
+    var inboxReset by rememberSaveable { mutableStateOf(0) }
+    var categoriesReset by rememberSaveable { mutableStateOf(0) }
     var scanning by rememberSaveable { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(AppNav.openCalendar) { if (AppNav.openCalendar) { tab = Tab.CALENDAR; AppNav.openCalendar = false } }
     androidx.compose.runtime.LaunchedEffect(tab) { Selection.clear() }
@@ -71,14 +74,18 @@ fun KvetinkaApp(repo: Repository) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 22.dp)) {
                 when (tab) {
-                    Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS }, onOpenCalendar = { tab = Tab.CALENDAR })
-                    Tab.CATEGORIES -> CategoriesScreen(repo, onOpenSettings = { tab = Tab.SETTINGS })
+                    Tab.INBOX -> InboxScreen(repo, onOpenSettings = { tab = Tab.SETTINGS }, onOpenCalendar = { tab = Tab.CALENDAR }, resetKey = inboxReset)
+                    Tab.CATEGORIES -> CategoriesScreen(repo, onOpenSettings = { tab = Tab.SETTINGS }, resetKey = categoriesReset)
                     Tab.CALENDAR -> app.kvetinka.ui.screens.CalendarScreen(repo)
                     Tab.SETTINGS -> SettingsScreen(onBack = { tab = Tab.INBOX })
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
-            BottomTabs(tab, onCamera = { scanning = true }) { tab = it }
+            BottomTabs(tab, onCamera = { scanning = true }) {
+                if (it == Tab.INBOX) inboxReset++
+                if (it == Tab.CATEGORIES && tab == Tab.CATEGORIES) categoriesReset++
+                tab = it
+            }
         }
         if (scanning) app.kvetinka.ui.screens.ScanSheet(repo) { scanning = false }
         // Press-and-hold selection: organise several saves at once.

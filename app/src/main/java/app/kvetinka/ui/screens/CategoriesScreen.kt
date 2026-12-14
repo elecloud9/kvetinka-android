@@ -40,9 +40,11 @@ private const val UNCATEGORIZED = -1L
 
 /** Screen 08 · Categories. Tap a category to see its saves; tap a save to open it. */
 @Composable
-fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
+fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}, resetKey: Int = 0) {
     var open by rememberSaveable { mutableStateOf<Long?>(null) }
     var openName by rememberSaveable { mutableStateOf("") }
+    var lastReset by rememberSaveable { mutableStateOf(resetKey) }
+    if (resetKey != lastReset) { lastReset = resetKey; open = null }
     val current = open
     if (current == PHOTOS) {
         BackHandler { open = null }

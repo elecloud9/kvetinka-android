@@ -59,7 +59,7 @@ private enum class InboxFilter(val label: String) { INBOX("📥 Inbox"), FAVORIT
 
 /** Screen 03 · Kvetinka inbox. */
 @Composable
-fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalendar: () -> Unit = {}) {
+fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalendar: () -> Unit = {}, resetKey: Int = 0) {
     val saves by repo.saves.activeSaves().collectAsStateWithLifecycle(initialValue = emptyList())
     val toBuyCount by repo.toBuy.openCount().collectAsStateWithLifecycle(initialValue = 0)
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -67,6 +67,9 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
     // Main page shows the 5 newest saves; "See all" opens the full list by period.
     var seeAll by rememberSaveable { mutableStateOf(false) }
     var period by rememberSaveable { mutableStateOf(Period.WEEK) }
+    // Bottom-bar Inbox tapped: back to the plain Inbox.
+    var lastReset by rememberSaveable { mutableStateOf(resetKey) }
+    if (resetKey != lastReset) { lastReset = resetKey; filter = InboxFilter.INBOX; seeAll = false }
     androidx.activity.compose.BackHandler(enabled = seeAll && !app.kvetinka.ui.Selection.active) { seeAll = false }
     var showTip by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
