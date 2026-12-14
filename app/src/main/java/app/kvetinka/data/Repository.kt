@@ -21,6 +21,33 @@ class Repository(private val db: KvetinkaDatabase) {
             )
         )
 
+    /** Everything that belongs to a deleted save, so Undo can put it back exactly. */
+    data class DeletedSave(val save: SavedItem, val ingredients: List<Ingredient>, val steps: List<Step>, val notes: List<Note>) {
+        /** Photos, screenshots and voice notes on the phone that go with it. */
+        val files: List<String> get() = listOfNotNull(save.screenshotPath) + notes.mapNotNull { it.filePath }
+    }
+
+    /** Deletes a save with its ingredients, steps and notes. Files stay until [purgeFiles]. */
+    suspend fun delete(id: Long): DeletedSave? {
+        val save = db.saves().get(id) ?: return null
+        val snapshot = DeletedSave(save, db.saves().ingredientsOnce(id), db.saves().stepsOnce(id), db.saves().notesOnce(id))
+        db.saves().delete(save)
+        return snapshot
+    }
+
+    /** Undo: puts a deleted save back with the same id. */
+    suspend fun restore(d: DeletedSave) {
+        db.saves().insertWithId(d.save)
+        if (d.ingredients.isNotEmpty()) db.saves().insertIngredients(d.ingredients)
+        if (d.steps.isNotEmpty()) db.saves().insertSteps(d.steps)
+        if (d.notes.isNotEmpty()) db.saves().insertNotes(d.notes)
+    }
+
+    /** Removes a deleted save's photos and files once Undo is no longer offered. */
+    fun purgeFiles(context: android.content.Context, d: DeletedSave) {
+        d.files.forEach { runCatching { java.io.File(context.filesDir, it).delete() } }
+    }
+
     /** An earlier link save of the same page (ignoring tracking bits), or null. */
     suspend fun findByUrl(url: String): SavedItem? {
         val key = UrlKey.of(url)

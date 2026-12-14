@@ -104,20 +104,29 @@ fun InboxScreen(repo: Repository) {
 }
 
 @Composable
-private fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
+internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
+    var askDelete by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     KCard(
         save.title,
         subtitleOf(save),
         tagOf(save.kind),
         onClick = onOpen,
         trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
+        // Press and hold a save to delete it.
+        onLongClick = { askDelete = true },
     )
+    if (askDelete) {
+        app.kvetinka.ui.ConfirmDeleteDialog(save.title, onDismiss = { askDelete = false }, onConfirm = {
+            askDelete = false
+            scope.launch { app.kvetinka.ui.PendingDelete.current = repo.delete(save.id) }
+        })
+    }
 }
 
-private fun subtitleOf(s: SavedItem) = listOfNotNull(s.sourceName, s.servings).joinToString(" · ").ifBlank { null }
+internal fun subtitleOf(s: SavedItem) = listOfNotNull(s.sourceName, s.servings).joinToString(" · ").ifBlank { null }
 
-private fun tagOf(kind: SaveKind) = when (kind) {
+internal fun tagOf(kind: SaveKind) = when (kind) {
     SaveKind.PIN -> "For later"
     SaveKind.SCREENSHOT -> "Screenshot"
     SaveKind.RECIPE -> "Recipe"

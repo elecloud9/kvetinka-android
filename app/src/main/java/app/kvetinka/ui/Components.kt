@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package app.kvetinka.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -8,7 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,6 +78,7 @@ fun KCard(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
     val content: @Composable () -> Unit = {
@@ -102,7 +107,12 @@ fun KCard(
     }
     val m = modifier.fillMaxWidth().heightIn(min = 56.dp)
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    if (onClick != null) {
+    if (onLongClick != null) {
+        Surface(
+            modifier = m.clip(shape).combinedClickable(onClick = { onClick?.invoke() }, onLongClick = onLongClick),
+            shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, border = border,
+        ) { content() }
+    } else if (onClick != null) {
         Surface(onClick = onClick, modifier = m, shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, border = border) { content() }
     } else {
         Surface(modifier = m, shape = shape, color = MaterialTheme.colorScheme.surfaceVariant, border = border) { content() }

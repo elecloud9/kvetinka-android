@@ -89,19 +89,8 @@ private fun CategoryDetail(repo: Repository, categoryId: Long?, name: String, on
             }
         }
         items(saves, key = { it.id }) { save ->
-            KCard(
-                (if (save.pinned) "📌  " else "") + save.title,
-                listOfNotNull(save.sourceName, save.servings).joinToString(" · ").ifBlank { null },
-                when (save.kind) {
-                    SaveKind.PIN -> "For later"
-                    SaveKind.SCREENSHOT -> "Screenshot"
-                    SaveKind.RECIPE -> "Recipe"
-                    SaveKind.IDEA -> "Idea"
-                    SaveKind.SCAN -> "Scan"
-                },
-                onClick = { RecipeActivity.open(context, save.id) },
-                trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
-            )
+            // Same card as the Inbox: tap to open, star to favourite, press and hold to delete.
+            SaveCard(save, repo) { RecipeActivity.open(context, save.id) }
         }
     }
 }

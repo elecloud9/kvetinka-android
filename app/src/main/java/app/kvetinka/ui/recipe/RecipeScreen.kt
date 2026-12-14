@@ -76,6 +76,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(Mode.RECIPE) }
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(saveId) { repo.saves.markOpened(saveId) }
 
     val s = save ?: return
@@ -133,7 +135,17 @@ fun RecipeScreen(repo: Repository, saveId: Long, onClose: () -> Unit) {
     }
     }
     }
-    if (showSheet) ShareRecipeSheet(s, repo) { showSheet = false }
+    if (showSheet) ShareRecipeSheet(s, repo, onDelete = { askDelete = true }) { showSheet = false }
+    if (askDelete) {
+        app.kvetinka.ui.ConfirmDeleteDialog(s.title, onDismiss = { askDelete = false }, onConfirm = {
+            askDelete = false
+            // Undo is offered back in the Inbox, then the photos and files are removed.
+            scope.launch {
+                app.kvetinka.ui.PendingDelete.current = repo.delete(s.id)
+                onClose()
+            }
+        })
+    }
     if (showShot && s.screenshotPath != null) ScreenshotViewer(s.screenshotPath) { showShot = false }
 }
 

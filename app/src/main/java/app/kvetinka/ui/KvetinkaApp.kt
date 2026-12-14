@@ -36,6 +36,8 @@ enum class Tab(val label: String) { INBOX("Inbox"), CATEGORIES("Categories"), NU
 @Composable
 fun KvetinkaApp(repo: Repository) {
     var tab by rememberSaveable { mutableStateOf(Tab.INBOX) }
+    val snackbar = androidx.compose.runtime.remember { androidx.compose.material3.SnackbarHostState() }
+    UndoDeleteSnackbar(repo, snackbar)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
       Box(Modifier.fillMaxSize()) {
         VineBorder(Modifier.fillMaxSize())
@@ -51,6 +53,10 @@ fun KvetinkaApp(repo: Repository) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 22.dp))
             BottomTabs(tab) { tab = it }
         }
+        androidx.compose.material3.SnackbarHost(
+            snackbar,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 72.dp),
+        )
       }
     }
 }

@@ -9,6 +9,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface SaveDao {
     @Insert suspend fun insert(item: SavedItem): Long
+    @Insert suspend fun insertWithId(item: SavedItem)
+    @androidx.room.Delete suspend fun delete(item: SavedItem)
+    @Query("SELECT * FROM notes WHERE saveId = :saveId") suspend fun notesOnce(saveId: Long): List<Note>
+    @Insert suspend fun insertNotes(items: List<Note>)
     @Update suspend fun update(item: SavedItem)
 
     /** Remembers your own time for a step, so next time it's one tap. */
