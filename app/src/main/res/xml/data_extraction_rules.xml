@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: what Android's own Google backup and phone-to-phone transfer may copy.
+     Your Gemini key (helper.xml) is encrypted with a key that never leaves this phone, so it is
+     left out: it would be useless elsewhere, and it should not leave the phone anyway.
+     Backup settings are left out because the chosen Drive or OneDrive file only works on this phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="helper.xml" />
+        <exclude domain="sharedpref" path="kvetinka_backup.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="helper.xml" />
+        <exclude domain="sharedpref" path="kvetinka_backup.xml" />
+    </device-transfer>
+</data-extraction-rules>

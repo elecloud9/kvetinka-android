@@ -83,3 +83,23 @@ developer verification timeline and the Play internal testing option.
 
 Open in Android Studio, or run `./gradlew assembleDebug`. Requires JDK 17. The minimum SDK is 29,
 which covers the Samsung Galaxy S20.
+
+## Data and privacy
+
+Everything Kvetinka keeps stays on the phone: no account, no server, no analytics. Something leaves
+the phone only when you use a feature that needs it (saving a link, the optional Gemini helper with
+your own key, a backup to your own Drive or OneDrive, checking for updates). The Gemini key is
+encrypted with the Android Keystore and left out of every backup, including Android's own.
+The full notice is in [PRIVACY.md](PRIVACY.md) and in the app under **Settings › Privacy and licence**.
+
+## Licence
+
+Kvetinka is **free for personal, family and non-commercial use** under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). Selling it, or using it in a business, needs the
+author's permission. The source code is private; signed APKs are published in `kvetinka-releases`.
+
+The name **Kvetinka** and the orb artwork are not licensed for use as the name or logo of anything else.
+
+Kvetinka comes as is, with no warranty.
+
+Required Notice: Copyright (c) 2026 elecloud9. Kvetinka (app.kvetinka)

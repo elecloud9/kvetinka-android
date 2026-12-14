@@ -11,3 +11,15 @@ build/
 *.aab
 *.keystore
 *.jks
+
+# Signing material and secrets: never committed (the release key lives in GitHub Actions secrets).
+*.b64
+*KEYSTORE_BASE64*
+keystore.properties
+signing.properties
+*.env
+.env*
+
+# Personal data: backups and shared recipe files from real phones.
+kvetinka-backup*.zip
+*.kvetinka

@@ -162,6 +162,9 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
         item { Eyebrow("Coming soon", Modifier.padding(top = 8.dp)) }
         item { KCard("Language", "Slovak and Czech menus for the whole app") }
 
+        item { Eyebrow("Privacy and licence", Modifier.padding(top = 8.dp)) }
+        item { app.kvetinka.ui.PrivacyNotice() }
+
         item { Eyebrow("About", Modifier.padding(top = 8.dp)) }
         item {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

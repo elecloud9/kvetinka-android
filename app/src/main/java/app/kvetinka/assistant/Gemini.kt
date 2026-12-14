@@ -11,9 +11,23 @@ import java.net.URL
 /** Your own free Gemini API key and model, kept on this phone only. */
 class HelperPrefs(context: Context) {
     private val p = context.applicationContext.getSharedPreferences("helper", Context.MODE_PRIVATE)
+    /**
+     * Stored encrypted with the phone's Android Keystore (see [KeyVault]). A key saved by an older
+     * version in plain text is read once and re-saved encrypted.
+     */
     var apiKey: String
-        get() = p.getString("key", "") ?: ""
-        set(v) = p.edit().putString("key", v.trim()).apply()
+        get() {
+            val stored = p.getString("key", "") ?: ""
+            if (stored.isEmpty()) return ""
+            if (!stored.startsWith(KeyVault.PREFIX)) { apiKey = stored; return stored.trim() }
+            return KeyVault.open(stored) ?: ""
+        }
+        set(v) {
+            val plain = v.trim()
+            // If the Keystore can't be used on this phone, keep the old behaviour rather than lose the key.
+            val stored = if (plain.isEmpty()) "" else KeyVault.seal(plain) ?: plain
+            p.edit().putString("key", stored).apply()
+        }
     /** Found automatically the first time; an alias that follows Google's newest Flash model. */
     var model: String
         get() = p.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
