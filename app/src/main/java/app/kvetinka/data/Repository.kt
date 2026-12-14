@@ -167,6 +167,8 @@ class Repository(private val db: KvetinkaDatabase) {
                 proteinGrams = r.proteinGrams,
             )
         )
+        // Reading the same page again replaces the lines instead of adding a second copy.
+        if (existing != null) { db.saves().clearIngredients(id); db.saves().clearSteps(id) }
         db.saves().insertIngredients(r.ingredients.mapIndexed { i, t -> Ingredient(saveId = id, position = i, originalText = t) })
         db.saves().insertSteps(r.steps.mapIndexed { i, s ->
             Step(saveId = id, position = i, stage = s.stage, title = s.title, originalText = s.text, timerSeconds = s.timerSeconds)

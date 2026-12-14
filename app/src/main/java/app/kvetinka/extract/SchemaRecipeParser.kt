@@ -32,14 +32,28 @@ object SchemaRecipeParser {
     /** Returns null when the page has no usable Recipe data. */
     fun parse(html: String, baseUrl: String? = null): Recipe? {
         val doc = Jsoup.parse(html, baseUrl.orEmpty())
-        val siteName = doc.selectFirst("meta[property=og:site_name]")?.attr("content")?.takeIf { it.isNotBlank() }
-        val recipe = doc.select("script[type=application/ld+json]")
+        val siteName = doc.selectFirst("meta[property=og:site_name]")?.attr("content")?.let(::clean)?.takeIf { it.isNotBlank() }
+        // Some pages carry two Recipe blocks (an SEO plugin and a recipe plugin); keep the fullest.
+        val recipe = doc.select("script[type~=(?i)application/ld\\+json]")
             .asSequence()
-            .mapNotNull { runCatching { parseJson(it.data().trim()) }.getOrNull() }
+            .mapNotNull { parseJsonLenient(it.data()) }
             .flatMap { findRecipes(it) }
-            .firstOrNull { it.has("recipeIngredient") || it.has("ingredients") }
-            ?: return null
-        return toRecipe(recipe, siteName)
+            .filter { it.has("recipeIngredient") || it.has("ingredients") }
+            .mapNotNull { toRecipe(it, siteName) }
+            .maxByOrNull { it.ingredients.size * 2 + it.steps.size }
+        return recipe ?: HtmlRecipeFallback.parse(doc, siteName)
+    }
+
+    /** Sites often ship slightly broken JSON: comments, CDATA, raw line breaks, trailing commas. */
+    internal fun parseJsonLenient(raw: String): Any? {
+        var s = raw.trim()
+            .removePrefix("<!--").removeSuffix("-->")
+            .replace("//<![CDATA[", "").replace("//]]>", "")
+            .replace("<![CDATA[", "").replace("]]>", "").trim()
+        if (s.isEmpty()) return null
+        runCatching { return parseJson(s) }
+        s = s.replace(Regex("[\\r\\n\\t]+"), " ").replace(Regex(",\\s*([}\\]])"), "$1")
+        return runCatching { parseJson(s) }.getOrNull()
     }
 
     private fun parseJson(s: String): Any = if (s.startsWith("[")) JSONArray(s) else JSONObject(s)
@@ -51,7 +65,8 @@ object SchemaRecipeParser {
             is JSONObject -> {
                 if (isType(node, "Recipe")) yield(node)
                 node.optJSONArray("@graph")?.let { yieldAll(findRecipes(it)) }
-                node.optJSONObject("mainEntity")?.let { yieldAll(findRecipes(it)) }
+                node.opt("mainEntity")?.let { yieldAll(findRecipes(it)) }
+                node.opt("mainEntityOfPage")?.let { if (it !is String) yieldAll(findRecipes(it)) }
             }
         }
     }
@@ -64,11 +79,14 @@ object SchemaRecipeParser {
 
     private fun toRecipe(o: JSONObject, siteName: String?): Recipe? {
         val title = clean(o.optString("name")).ifBlank { return null }
-        val ingredients = strings(o.opt("recipeIngredient") ?: o.opt("ingredients")).map(::clean).filter { it.isNotBlank() }
+        val ingredients = strings(o.opt("recipeIngredient") ?: o.opt("ingredients"))
+            .flatMap { it.split('\n') }          // one string holding every line
+            .map { cleanLine(it) }
+            .filter { it.isNotBlank() }
         if (ingredients.isEmpty()) return null
-        val rawSteps = instructions(o.opt("recipeInstructions"))
-        val steps = rawSteps.mapIndexed { i, (title, text) ->
-            ParsedStep(title, text, StageGuesser.stageFor(text, i, rawSteps.size), StageGuesser.timerSeconds(text))
+        val rawSteps = dedupe(instructions(o.opt("recipeInstructions")))
+        val steps = rawSteps.mapIndexed { i, st ->
+            ParsedStep(st.title, st.text, StageGuesser.stageFor(st.text, i, rawSteps.size), StageGuesser.timerSeconds(st.text) ?: st.seconds)
         }
         val nutrition = o.optJSONObject("nutrition")
         return Recipe(
@@ -94,22 +112,58 @@ object SchemaRecipeParser {
         else -> null
     }
 
-    /** recipeInstructions can be a string, a list of strings, HowToSteps, or HowToSections. */
-    private fun instructions(node: Any?, section: String = ""): List<Pair<String, String>> = when (node) {
+    private data class RawStep(val title: String, val text: String, val seconds: Int? = null)
+
+    /**
+     * recipeInstructions can be a string, a list of strings, HowToSteps, HowToSections,
+     * an ItemList, or HowToSteps that hold HowToDirection/HowToTip items.
+     */
+    private fun instructions(node: Any?, section: String = ""): List<RawStep> = when (node) {
         null, JSONObject.NULL -> emptyList()
-        is String -> splitText(node).map { section to it }
+        is String -> splitText(node).map { RawStep(section, it) }
         is JSONArray -> (0 until node.length()).flatMap { instructions(node.opt(it), section) }
         is JSONObject -> when {
-            isType(node, "HowToSection") ->
-                instructions(node.opt("itemListElement"), clean(node.optString("name")))
-            node.has("text") || node.has("name") -> {
-                val text = clean(node.optString("text").ifBlank { node.optString("name") })
-                if (text.isBlank()) emptyList() else listOf(section.ifBlank { stepName(node, text) } to text)
+            isType(node, "HowToSection") || isType(node, "ItemList") ->
+                instructions(node.opt("itemListElement"), clean(node.optString("name")).ifBlank { section })
+            isType(node, "HowToTip") -> emptyList()
+            node.has("text") -> {
+                val text = cleanStep(node.optString("text"))
+                if (text.isBlank()) emptyList()
+                else listOf(RawStep(section.ifBlank { stepName(node, text) }, text, isoSeconds(node.optString("performTime").ifBlank { node.optString("totalTime") })))
+            }
+            node.has("itemListElement") -> instructions(node.opt("itemListElement"), section.ifBlank { clean(node.optString("name")) })
+            node.has("name") -> {
+                val text = cleanStep(node.optString("name"))
+                if (text.isBlank()) emptyList() else listOf(RawStep(section, text))
             }
             else -> emptyList()
         }
         else -> emptyList()
     }
+
+    /** Drops repeated steps (some sites list the method twice) and steps that only repeat a heading. */
+    private fun dedupe(steps: List<RawStep>): List<RawStep> {
+        val seen = HashSet<String>()
+        return steps.filter { st ->
+            val key = st.text.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
+            key.isNotEmpty() && key != st.title.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "") && seen.add(key)
+        }
+    }
+
+    /** ISO 8601 durations such as PT1H30M or P0DT0H45M, in seconds. */
+    fun isoSeconds(s: String?): Int? {
+        val m = Regex("""(?i)^P(?:(\d+)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+)S)?)?$""").find(s?.trim().orEmpty()) ?: return null
+        val (d, h, mi, se) = m.destructured
+        val total = (d.toDoubleOrNull() ?: 0.0) * 86400 + (h.toDoubleOrNull() ?: 0.0) * 3600 + (mi.toDoubleOrNull() ?: 0.0) * 60 + (se.toDoubleOrNull() ?: 0.0)
+        return total.toInt().takeIf { it > 0 }
+    }
+
+    /** Ingredient line: entities decoded, checkbox and bullet characters removed. */
+    internal fun cleanLine(s: String): String = clean(s).replace(Regex("^[▢☐□•·*\\-–]+\\s*"), "").trim()
+
+    /** Step text: like [cleanLine], plus "1." or "Step 1:" numbering removed. */
+    internal fun cleanStep(s: String): String =
+        cleanLine(s).replace(Regex("(?i)^(?:step\\s*)?\\d{1,2}\\s*[.):](?!\\d)\\s*"), "").trim()
 
     private fun stepName(o: JSONObject, text: String): String {
         val n = clean(o.optString("name"))
@@ -120,7 +174,7 @@ object SchemaRecipeParser {
     private fun splitText(s: String): List<String> {
         val text = Jsoup.parse(s.replace(Regex("(?i)<br\\s*/?>|</p>|</li>"), "\n")).wholeText()
         return text.split(Regex("\\n+|(?<=\\.)\\s+(?=\\d+[.)]\\s)"))
-            .map { clean(it.replace(Regex("^\\s*\\d+[.)]\\s*"), "")) }
+            .map { cleanStep(it) }
             .filter { it.isNotBlank() }
     }
 

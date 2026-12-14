@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 class QuickSaveActivity : ComponentActivity() {
     /** The save just made, so its name can be asked for. */
     private var lastId: Long? = null
+    /** True when a full recipe was read from the page: open it for review instead of the quick name box. */
+    private var extractedRecipe = false
 
 
     data class Shared(val url: String?, val title: String, val image: Uri?, val text: String = "") {
@@ -108,7 +110,11 @@ class QuickSaveActivity : ComponentActivity() {
                             // Ask for the name straight away, pre-filled with what Kvetinka found.
                             val id = lastId
                             val save = id?.let { withContext(Dispatchers.IO) { repo.saves.get(it) } }
-                            if (save != null) naming = save.id to save.title else finish()
+                            if (save != null && extractedRecipe) {
+                                // Same review as after a scan: name, same-dish check, and press-and-hold to fix lines.
+                                RecipeActivity.open(this@QuickSaveActivity, save.id, askName = true)
+                                finish()
+                            } else if (save != null) naming = save.id to save.title else finish()
                         }
                     },
                 )
@@ -152,6 +158,7 @@ class QuickSaveActivity : ComponentActivity() {
             is RecipeExtractor.Result.Found -> {
                 val r = result.recipe
                 lastId = withContext(Dispatchers.IO) { repo.saveExtracted(r, url, intoId, sharedText = shared.text) }
+                extractedRecipe = true
                 (if (intoId != null) "Already saved, recipe added: " else "Recipe saved: ") +
                     "${r.ingredients.size} ingredients, ${r.steps.size} steps"
             }

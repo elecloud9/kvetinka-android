@@ -97,6 +97,8 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
     val ctx0 = LocalContext.current
     var recipeTip by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { recipeTip = app.kvetinka.ui.Onboarding.firstTime(ctx0, "recipe_open") }
+    // A brand-new recipe read from a page, scan or screenshot: ask for a quick check.
+    var reviewTip by rememberSaveable { mutableStateOf(askName) }
 
     val s = save ?: return
     // A themed Surface gives every Text the right on-background colour. Without it, text
@@ -129,7 +131,10 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) { Text("⤴  Share · 📌 Pin", style = MaterialTheme.typography.titleMedium) }
             }
-            if (recipeTip) app.kvetinka.ui.TipCard("Tap the name to rename it. Press and hold a line to fix it. Share · Pin has Organise and Delete.") { recipeTip = false }
+            if (reviewTip) app.kvetinka.ui.TipCard(
+                "Please check what Kvetinka read. Press and hold any ingredient or step to fix it, or clear it to remove it."
+            ) { reviewTip = false }
+            else if (recipeTip) app.kvetinka.ui.TipCard("Tap the name to rename it. Press and hold a line to fix it. Share · Pin has Organise and Delete.") { recipeTip = false }
             // Header shrinks while you read: the chip rows fold away once you scroll.
             val collapsed = mode == Mode.RECIPE &&
                 (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 40)

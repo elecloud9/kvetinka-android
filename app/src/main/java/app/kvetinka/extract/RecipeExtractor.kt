@@ -6,7 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** Downloads a page and runs the extraction steps. Only step 1 (schema.org data) exists so far. */
+/** Downloads a page and runs the extraction steps: schema.org data, then microdata, plugin markup and headings. */
 object RecipeExtractor {
 
     sealed interface Result {
@@ -47,9 +47,13 @@ object RecipeExtractor {
                     out.write(buf, 0, n)
                 }
             }
-            val charset = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(conn.contentType.orEmpty())
-                ?.groupValues?.get(1)?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
-            return out.toString(charset.name())
+            val bytes = out.toByteArray()
+            // Header first, then <meta charset> in the page (some Slovak sites still use windows-1250).
+            val declared = Regex("charset=([\\w-]+)", RegexOption.IGNORE_CASE).find(conn.contentType.orEmpty())?.groupValues?.get(1)
+                ?: Regex("<meta[^>]+charset=[\"']?([\\w-]+)", RegexOption.IGNORE_CASE)
+                    .find(String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1))?.groupValues?.get(1)
+            val charset = declared?.let { runCatching { charset(it) }.getOrNull() } ?: Charsets.UTF_8
+            return String(bytes, charset)
         } finally {
             conn.disconnect()
         }
