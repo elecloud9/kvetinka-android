@@ -39,7 +39,7 @@ fun Eyebrow(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null) {
+fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null, logo: Boolean = false) {
     Box(Modifier.fillMaxWidth()) {
         // Sunflower drawing tucked into the top-right corner, as on the Figma screens.
         // Kept small and nudged into the corner so it never sits over the centred title.
@@ -53,12 +53,22 @@ fun ScreenHeader(eyebrow: String, title: String, subtitle: String? = null) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Eyebrow(eyebrow)
-            Text(
-                title,
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (logo) {
+                    // The Kvetinka orb next to the name.
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(app.kvetinka.R.mipmap.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp).offset(x = 6.dp),
+                    )
+                }
+                Text(
+                    title,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (subtitle != null) {
                 Text(
                     subtitle,

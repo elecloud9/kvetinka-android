@@ -109,7 +109,7 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
         contentPadding = PaddingValues(top = 24.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
+        item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.", logo = true) }
         sameDish?.let { g ->
             item(key = "same-dish") {
                 SameDishOffer(
