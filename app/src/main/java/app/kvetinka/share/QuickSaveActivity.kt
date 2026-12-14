@@ -97,8 +97,8 @@ class QuickSaveActivity : ComponentActivity() {
                                 shared.image != null && kind != SaveKind.PIN -> saveImage(repo, shared, kind)
                                 else -> {
                                     // TODO: open the category picker (screen 11) for IDEA.
-                                    lastId = repo.quickSave(kind, shared.title, shared.url, author = shared.author)
-                                    "Saved to Kvetinka"
+                                    lastId = repo.quickSave(kind, shared.title.ifBlank { shared.url?.let { app.kvetinka.extract.VideoRecipe.siteName(it) + " video" } ?: "" }, shared.url, author = shared.author)
+                                    if (shared.url?.let(app.kvetinka.extract.VideoRecipe::isVideo) == true) "🎞 Saved to Videos (Categories › Videos)" else "Saved to Kvetinka"
                                 }
                             }
                             Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
@@ -251,7 +251,9 @@ private fun QuickSaveSheet(
             )
             KCard(shared.title.ifBlank { "Shared item" }, shared.url ?: if (shared.image != null) "Screenshot" else null)
 
-            Option("01", "Pin for later", "Keep the original link in your inbox.", choice == SaveKind.PIN) { choice = SaveKind.PIN }
+            val isVideo = shared.url?.let(app.kvetinka.extract.VideoRecipe::isVideo) == true
+            if (isVideo) Option("01", "🎞 Save video", "Keep it in Videos to watch again, even if the recipe can't be read.", choice == SaveKind.PIN) { choice = SaveKind.PIN }
+            else Option("01", "Pin for later", "Keep the original link in your inbox.", choice == SaveKind.PIN) { choice = SaveKind.PIN }
             Option("02", "Save screenshot", "Attach an image and keep the source link.", choice == SaveKind.SCREENSHOT) { choice = SaveKind.SCREENSHOT }
             Option("03", "Extract recipe", "Try to save ingredients and method from the page.", choice == SaveKind.RECIPE) { choice = SaveKind.RECIPE }
             Option("04", "Save screenshot as idea", "Choose a category for the screenshot.", choice == SaveKind.IDEA) { choice = SaveKind.IDEA }
