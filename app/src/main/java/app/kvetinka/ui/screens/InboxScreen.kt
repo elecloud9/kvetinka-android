@@ -94,7 +94,7 @@ fun InboxScreen(repo: Repository) {
     ) {
         item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
         if (showTip && saves.isNotEmpty()) {
-            item { app.kvetinka.ui.TipCard("Press and hold a save to move it to a category, mark it To try, or delete it.") { showTip = false } }
+            item { app.kvetinka.ui.TipCard("Press and hold a save to move it to a category (or a new one), mark it To try, or delete it.") { showTip = false } }
         }
         item {
             // Scrolls sideways instead of squeezing the last chip when text is large.
@@ -184,7 +184,7 @@ internal fun SaveCard(save: SavedItem, repo: Repository, onOpen: () -> Unit) {
         onClick = { if (selecting) app.kvetinka.ui.Selection.toggle(save.id) else onOpen() },
         trailing = { FavoriteStar(save.favorite) { scope.launch { repo.saves.setFavorite(save.id, !save.favorite) } } },
         // Press and hold to select it (then tap others) and move, mark or delete.
-        onLongClick = { app.kvetinka.ui.Selection.toggle(save.id) },
+        onLongClick = { app.kvetinka.ui.Selection.hold(save.id) },
     )
 }
 

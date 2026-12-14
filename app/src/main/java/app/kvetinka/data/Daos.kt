@@ -90,6 +90,8 @@ data class CategoryWithCount(val id: Long, val name: String, val description: St
 @Dao
 interface CategoryDao {
     @Insert suspend fun insertAll(items: List<Category>)
+    @Insert suspend fun insert(item: Category): Long
+    @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM categories") suspend fun maxSort(): Int
 
     @Query("SELECT * FROM categories ORDER BY sortOrder, name")
     fun all(): Flow<List<Category>>

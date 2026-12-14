@@ -33,6 +33,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kvetinka.data.Repository
 import app.kvetinka.data.SaveStatus
 import kotlinx.coroutines.launch
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+
 
 /** Saves picked with press-and-hold, for moving, marking or deleting several at once. */
 object Selection {
@@ -40,6 +45,12 @@ object Selection {
     val active get() = ids.isNotEmpty()
     fun toggle(id: Long) { if (id in ids) ids.remove(id) else ids.add(id) }
     fun clear() = ids.clear()
+    /** Set by a press and hold; the app opens the Organise sheet straight away. */
+    var requestSheet by androidx.compose.runtime.mutableStateOf(false)
+    /** Press and hold: one hold opens "Move to…" for that save. While selecting, it adds or removes. */
+    fun hold(id: Long) {
+        if (active) toggle(id) else { ids.add(id); requestSheet = true }
+    }
 }
 
 /** Bar shown while saves are selected: "2 selected · Organise · ✕". */
@@ -84,13 +95,74 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
     val one = saves.singleOrNull()
     fun done() { Selection.clear(); onDismiss() }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = { done() }) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Eyebrow("Organise")
             Text(one?.title ?: "${ids.size} saves", style = MaterialTheme.typography.headlineSmall, maxLines = 2)
+
+            // One hold, then pick: the category dropdown comes first.
+            var menuOpen by remember { mutableStateOf(false) }
+            var newCat by remember { mutableStateOf(false) }
+            val currentCat = saves.map { it.categoryId }.distinct().singleOrNull()
+            val currentName = cats.firstOrNull { it.id == currentCat }?.name
+            fun moved(name: String) {
+                android.widget.Toast.makeText(context, "Moved to $name", android.widget.Toast.LENGTH_SHORT).show()
+                done()
+            }
+            ExposedDropdownMenuBox(expanded = menuOpen, onExpandedChange = { menuOpen = it }) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = currentName ?: if (saves.isNotEmpty() && saves.all { it.categoryId == null }) "No category" else "Choose…",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Move to…") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+                )
+                ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    cats.forEach { c ->
+                        DropdownMenuItem(
+                            text = { Text((if (c.id == currentCat) "✓  " else "") + c.name) },
+                            onClick = { menuOpen = false; scope.launch { repo.saves.setCategory(ids, c.id); moved(c.name) } },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("No category") },
+                        onClick = { menuOpen = false; scope.launch { repo.saves.setCategory(ids, null); moved("No category") } },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("+ New category", color = MaterialTheme.colorScheme.primary) },
+                        onClick = { menuOpen = false; newCat = true },
+                    )
+                }
+            }
+            if (newCat) {
+                var name by remember { mutableStateOf("") }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { newCat = false },
+                    title = { Text("New category") },
+                    text = {
+                        androidx.compose.material3.OutlinedTextField(
+                            value = name, onValueChange = { name = it }, singleLine = true,
+                            placeholder = { Text("e.g. Christmas baking") },
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+                            val n = name.trim(); newCat = false
+                            scope.launch {
+                                val id = repo.categories.byName(n)?.id
+                                    ?: repo.categories.insert(app.kvetinka.data.Category(name = n, sortOrder = repo.categories.maxSort() + 1))
+                                repo.saves.setCategory(ids, id)
+                                moved(n)
+                            }
+                        }) { Text("Create and move") }
+                    },
+                    dismissButton = { androidx.compose.material3.TextButton(onClick = { newCat = false }) { Text("Cancel") } },
+                )
+            }
 
             Eyebrow("Mark as", Modifier.padding(top = 4.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,17 +181,6 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
                 )
             }
 
-            Eyebrow("Move to category", Modifier.padding(top = 4.dp))
-            cats.forEach { c ->
-                val here = saves.isNotEmpty() && saves.all { it.categoryId == c.id }
-                KCard(c.name, c.description, if (here) "✓" else null, onClick = {
-                    scope.launch { repo.saves.setCategory(ids, c.id) }
-                })
-            }
-            KCard("No category", "Back to Uncategorized", if (saves.isNotEmpty() && saves.all { it.categoryId == null }) "✓" else null, onClick = {
-                scope.launch { repo.saves.setCategory(ids, null) }
-            })
-
             if (ids.size >= 2) {
                 KCard("🔗  Join into one recipe", "Same dish saved more than once? Keep one recipe with all the screenshots, photos and notes.", onClick = {
                     scope.launch {
@@ -133,6 +194,7 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
                 OutlinedButton(onClick = { askDelete = true }, modifier = Modifier.weight(1f)) {
                     Text("🗑 Delete", color = MaterialTheme.colorScheme.error)
                 }
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("☐ Select more") }
                 Button(onClick = { done() }, modifier = Modifier.weight(1f)) { Text("Done") }
             }
         }

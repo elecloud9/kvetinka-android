@@ -79,6 +79,9 @@ fun KvetinkaApp(repo: Repository) {
             onOrganise = { organising = Selection.ids.toList() },
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 70.dp),
         )
+        androidx.compose.runtime.LaunchedEffect(Selection.requestSheet) {
+            if (Selection.requestSheet) { organising = Selection.ids.toList(); Selection.requestSheet = false }
+        }
         organising?.let { OrganizeSheet(repo, it) { organising = null } }
         androidx.activity.compose.BackHandler(enabled = Selection.active) { Selection.clear() }
         androidx.compose.material3.SnackbarHost(
