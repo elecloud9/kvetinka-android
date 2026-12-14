@@ -22,7 +22,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kvetinka.data.Repository
 import app.kvetinka.ui.screens.CategoriesScreen
 import app.kvetinka.ui.screens.InboxScreen
@@ -53,7 +55,7 @@ fun KvetinkaApp(repo: Repository) {
 @Composable
 private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Tab.entries.forEach { t ->
@@ -62,12 +64,16 @@ private fun BottomTabs(selected: Tab, onSelect: (Tab) -> Unit) {
                 onClick = { onSelect(t) },
                 shape = RoundedCornerShape(8.dp),
                 color = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.weight(1f).height(44.dp),
+                // Wider slot for longer labels such as "Categories".
+                modifier = Modifier.weight(t.label.length + 4f).height(44.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         t.label,
-                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Visible,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp),
                         color = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }

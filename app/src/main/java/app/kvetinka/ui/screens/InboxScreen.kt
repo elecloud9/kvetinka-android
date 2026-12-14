@@ -3,7 +3,10 @@ package app.kvetinka.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -55,9 +58,17 @@ fun InboxScreen(repo: Repository) {
     ) {
         item { ScreenHeader("Your recipe library", "Kvetinka", "Pick up where you left off.") }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls sideways instead of squeezing the last chip when text is large.
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 InboxFilter.entries.forEach { f ->
-                    FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
+                    FilterChip(
+                        selected = filter == f,
+                        onClick = { filter = f },
+                        label = { Text(f.label, maxLines = 1, softWrap = false) },
+                    )
                 }
             }
         }

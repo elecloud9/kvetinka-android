@@ -62,6 +62,8 @@ fun KCard(
                 Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
                     Text(
                         tag.uppercase(),
+                        maxLines = 1,
+                        softWrap = false,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
