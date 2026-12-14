@@ -43,6 +43,44 @@ class Repository(private val db: KvetinkaDatabase) {
         return id
     }
 
+    /**
+     * Saves a photo, scan or screenshot. If its text reads like a recipe, the ingredients and
+     * steps are saved too, so it can be cooked from like any other recipe.
+     */
+    suspend fun saveFromImage(
+        kind: SaveKind,
+        fallbackTitle: String,
+        imagePath: String,
+        text: String?,
+        url: String? = null,
+    ): ImageSaveResult {
+        val parsed = text?.let { app.kvetinka.extract.TextRecipeParser.parse(it) }
+        val isRecipe = parsed?.looksLikeRecipe == true
+        val title = parsed?.title?.takeIf { isRecipe } ?: fallbackTitle
+        val categoryId = if (isRecipe) guessCategory(listOf(title) + parsed!!.ingredients)?.let { db.categories().byName(it)?.id } else null
+        val id = db.saves().insert(
+            SavedItem(
+                kind = kind,
+                title = title,
+                sourceUrl = url,
+                sourceName = url?.let(::hostOf) ?: if (kind == SaveKind.SCAN) "Scanned" else null,
+                screenshotPath = imagePath,
+                categoryId = categoryId,
+            )
+        )
+        if (isRecipe) {
+            db.saves().insertIngredients(parsed!!.ingredients.mapIndexed { i, t -> Ingredient(saveId = id, position = i, originalText = t) })
+            db.saves().insertSteps(parsed.steps.mapIndexed { i, s ->
+                Step(saveId = id, position = i, stage = s.stage, title = s.title, originalText = s.text, timerSeconds = s.timerSeconds)
+            })
+        }
+        return ImageSaveResult(id, title, if (isRecipe) parsed!!.ingredients.size else 0, if (isRecipe) parsed!!.steps.size else 0)
+    }
+
+    data class ImageSaveResult(val id: Long, val title: String, val ingredients: Int, val steps: Int) {
+        val message get() = if (ingredients + steps > 0) "$title saved: $ingredients ingredients, $steps steps" else "$title saved"
+    }
+
     companion object {
         /** Maps the site's own category words onto the starting Kvetinka categories. */
         fun guessCategory(hints: List<String>): String? {

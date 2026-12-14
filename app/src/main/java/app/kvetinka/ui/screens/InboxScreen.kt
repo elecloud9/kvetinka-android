@@ -43,6 +43,8 @@ fun InboxScreen(repo: Repository) {
     // Until the recipe screen (04) exists, tapping a save opens its Share options.
     var sharing by rememberSaveable { mutableStateOf<Long?>(null) }
     saves.firstOrNull { it.id == sharing }?.let { ShareRecipeSheet(it, repo) { sharing = null } }
+    var scanning by rememberSaveable { mutableStateOf(false) }
+    if (scanning) ScanSheet(repo) { scanning = false }
 
     val shown = saves.filter {
         when (filter) {
@@ -86,7 +88,7 @@ fun InboxScreen(repo: Repository) {
             }
         }
         items(shown, key = { it.id }) { save -> KCard(save.title, subtitleOf(save), tagOf(save.kind), onClick = { sharing = save.id }) }
-        item { KCard("Scan a recipe", "Handwritten notes or a cookbook page", onClick = { /* TODO: scan flow */ }) }
+        item { KCard("📷  Scan or snap", "Photograph a recipe, choose a photo, or snap your food", onClick = { scanning = true }) }
         item { KCard("To buy · $toBuyCount items", onClick = { /* TODO: screen 07 */ }) }
     }
 }

@@ -32,7 +32,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import app.kvetinka.KvetinkaApplication
 import app.kvetinka.data.SaveKind
+import app.kvetinka.data.ImageStore
+import app.kvetinka.extract.Ocr
 import app.kvetinka.extract.RecipeExtractor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.kvetinka.ui.Eyebrow
 import app.kvetinka.ui.KCard
 import app.kvetinka.ui.theme.KvetinkaTheme
@@ -57,13 +61,16 @@ class QuickSaveActivity : ComponentActivity() {
                     onDismiss = { finish() },
                     onSave = { kind ->
                         lifecycleScope.launch {
-                            val msg = if (kind == SaveKind.RECIPE && shared.url != null) {
-                                extractAndSave(repo, shared)
-                            } else {
-                                // TODO: copy the image into filesDir/screenshots, and open the
-                                // category picker (screen 11) for IDEA.
-                                repo.quickSave(kind, shared.title, shared.url)
-                                "Saved to Kvetinka"
+                            val msg = when {
+                                kind == SaveKind.RECIPE && shared.url != null -> extractAndSave(repo, shared)
+                                // A shared screenshot is kept in the app and read on the phone, so
+                                // a recipe in it can be cooked from like any other.
+                                shared.image != null && kind != SaveKind.PIN -> saveImage(repo, shared, kind)
+                                else -> {
+                                    // TODO: open the category picker (screen 11) for IDEA.
+                                    repo.quickSave(kind, shared.title, shared.url)
+                                    "Saved to Kvetinka"
+                                }
                             }
                             Toast.makeText(this@QuickSaveActivity, msg, Toast.LENGTH_LONG).show()
                             finish()
@@ -71,6 +78,17 @@ class QuickSaveActivity : ComponentActivity() {
                     },
                 )
             }
+        }
+    }
+
+    private suspend fun saveImage(repo: app.kvetinka.data.Repository, shared: Shared, kind: SaveKind): String {
+        val path = withContext(Dispatchers.IO) { ImageStore.copyIn(this@QuickSaveActivity, shared.image!!) }
+            ?: return "Couldn't read that image"
+        Toast.makeText(this, "Reading the screenshot…", Toast.LENGTH_SHORT).show()
+        val text = Ocr.read(this, ImageStore.uriFor(this, path))
+        val saveKind = if (kind == SaveKind.RECIPE) SaveKind.SCREENSHOT else kind
+        return withContext(Dispatchers.IO) {
+            repo.saveFromImage(saveKind, shared.title.ifBlank { "Screenshot" }, path, text, shared.url).message
         }
     }
 
