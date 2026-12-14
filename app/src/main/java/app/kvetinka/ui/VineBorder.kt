@@ -21,7 +21,7 @@ fun VineBorder(modifier: Modifier = Modifier, subtle: Boolean = false) {
         contentDescription = null,
         // Figma: 66% on light screens, 63% on dark ones (the drawable already holds the inner fades).
         alpha = when {
-            subtle -> 0.4f
+            subtle -> 0.6f
             dark -> 0.95f
             else -> 1f
         },
