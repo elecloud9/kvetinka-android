@@ -165,7 +165,8 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
             }
 
             Eyebrow("Mark as", Modifier.padding(top = 4.dp))
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(SaveStatus.INBOX to "Inbox", SaveStatus.TO_TRY to "To try", SaveStatus.TRIED to "Tried ✓").forEach { (st, label) ->
                     FilterChip(
                         selected = saves.isNotEmpty() && saves.all { it.status == st },
@@ -177,7 +178,7 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
                 FilterChip(
                     selected = allFav,
                     onClick = { scope.launch { repo.saves.setFavoriteMany(ids, !allFav) } },
-                    label = { Text(if (allFav) "★ Favourite" else "☆ Favourite") },
+                    label = { Text(if (allFav) "★ Favourite" else "☆ Favourite", maxLines = 1) },
                 )
             }
 
@@ -190,12 +191,13 @@ fun OrganizeSheet(repo: Repository, ids: List<Long>, onDismiss: () -> Unit) {
                     }
                 })
             }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Full-width buttons so the labels never wrap.
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) { Text("☐  Select more saves", maxLines = 1) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { askDelete = true }, modifier = Modifier.weight(1f)) {
-                    Text("🗑 Delete", color = MaterialTheme.colorScheme.error)
+                    Text("🗑  Delete", color = MaterialTheme.colorScheme.error, maxLines = 1)
                 }
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("☐ Select more") }
-                Button(onClick = { done() }, modifier = Modifier.weight(1f)) { Text("Done") }
+                Button(onClick = { done() }, modifier = Modifier.weight(1f)) { Text("Done", maxLines = 1) }
             }
         }
     }

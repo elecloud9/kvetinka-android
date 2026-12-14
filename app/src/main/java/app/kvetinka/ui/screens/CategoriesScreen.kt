@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,6 +54,28 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
     }
     val cats by repo.categories.withCounts().collectAsStateWithLifecycle(initialValue = emptyList())
     val uncategorized by repo.saves.uncategorizedCount().collectAsStateWithLifecycle(initialValue = 0)
+    val photoFlow = remember { repo.saves.photos() }
+    val photoCount = photoFlow.collectAsStateWithLifecycle(initialValue = emptyList()).value.size
+    var newCat by remember { mutableStateOf(false) }
+    if (newCat) {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var name by remember { mutableStateOf("") }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { newCat = false },
+            title = { Text("New category") },
+            text = { androidx.compose.material3.OutlinedTextField(name, { name = it }, singleLine = true, placeholder = { Text("e.g. Christmas baking") }) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(enabled = name.isNotBlank(), onClick = {
+                    val n = name.trim(); newCat = false
+                    scope.launch {
+                        if (repo.categories.byName(n) == null)
+                            repo.categories.insert(app.kvetinka.data.Category(name = n, sortOrder = repo.categories.maxSort() + 1))
+                    }
+                }) { Text("Create") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { newCat = false }) { Text("Cancel") } },
+        )
+    }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 24.dp, bottom = 16.dp),
@@ -65,7 +88,7 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
             }
         }
-        item { KCard("📷  Photos", "Every food photo, scan and screenshot", "›", onClick = { open = PHOTOS }) }
+        item { KCard("📷  Photos", "Every food photo, scan and screenshot", "${photoCount}  ›", onClick = { open = PHOTOS }) }
         items(cats, key = { it.id }) { c ->
             KCard(c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
         }
@@ -73,7 +96,7 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
             KCard("Uncategorized", "Saves still waiting for a category", "$uncategorized  ›",
                 onClick = { open = UNCATEGORIZED; openName = "Uncategorized" })
         }
-        item { KCard("+ New category", "Coming soon") }
+        item { KCard("+ New category", "Make your own, e.g. Christmas baking", onClick = { newCat = true }) }
         item { KCard("Search archive", "Coming soon") }
     }
 }
