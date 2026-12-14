@@ -102,9 +102,7 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart))
             }
         }
-        item { KCard("📷  Photos", "Every food photo, scan and screenshot", "${photoCount}  ›", onClick = { open = PHOTOS }) }
-        item { KCard("🫙  Sourdough", "Starter feeding, and a timed bake with stretch and folds", "›", onClick = { open = SOURDOUGH }) }
-        item { KCard("📝  Notes", "All your cooking notes, typed and voice", "${noteCount}  ›", onClick = { open = NOTES }) }
+        item { app.kvetinka.ui.Eyebrow("🍽  Food") }
         items(cats, key = { it.id }) { c ->
             KCard(categoryIcon(c.name) + "  " + c.name, c.description, "${c.count}  ›", onClick = { open = c.id; openName = c.name })
         }
@@ -113,6 +111,18 @@ fun CategoriesScreen(repo: Repository, onOpenSettings: () -> Unit = {}) {
                 onClick = { open = UNCATEGORIZED; openName = "Uncategorized" })
         }
         item { KCard("➕  New category", "Make your own, e.g. Christmas baking", onClick = { newCat = true }) }
+        // Kitchen tools sit apart from the food categories.
+        item { app.kvetinka.ui.Eyebrow("🧰  Kitchen tools", Modifier.padding(top = 12.dp)) }
+        item {
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ToolTile("🫙", "Sourdough", null, Modifier.weight(1f)) { open = SOURDOUGH }
+                ToolTile("📷", "Photos", photoCount, Modifier.weight(1f)) { open = PHOTOS }
+                ToolTile("📝", "Notes", noteCount, Modifier.weight(1f)) { open = NOTES }
+            }
+        }
         item { KCard("Search archive", "Coming soon") }
     }
 }
@@ -170,5 +180,26 @@ internal fun categoryIcon(name: String): String {
         Regex("fish|ryb|seafood").containsMatchIn(n) -> "🐟"
         Regex("meat|mäso|chicken|kur").containsMatchIn(n) -> "🍗"
         else -> "🍴"
+    }
+}
+
+
+/** A small square tile for the kitchen tools under the food categories. */
+@Composable
+private fun ToolTile(icon: String, label: String, count: Int?, modifier: Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer,
+        modifier = modifier,
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(vertical = 14.dp, horizontal = 8.dp).fillMaxWidth(),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        ) {
+            Text(icon, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            Text(label, style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
+            if (count != null) Text("$count", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+        }
     }
 }

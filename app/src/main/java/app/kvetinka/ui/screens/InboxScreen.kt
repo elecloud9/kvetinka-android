@@ -130,7 +130,10 @@ fun InboxScreen(repo: Repository, onOpenSettings: () -> Unit = {}, onOpenCalenda
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 InboxFilter.entries.forEach { f ->
-                    app.kvetinka.ui.KChip(f.label, filter == f, onClick = { filter = f })
+                    // No Inbox chip while you're already in the Inbox; tapping a chip again goes back.
+                    if (f != InboxFilter.INBOX || filter != InboxFilter.INBOX) {
+                        app.kvetinka.ui.KChip(f.label, filter == f, onClick = { filter = if (filter == f) InboxFilter.INBOX else f })
+                    }
                     // Calendar sits right after To try.
                     if (f == InboxFilter.TO_TRY) app.kvetinka.ui.KChip("📅", false, onClick = onOpenCalendar)
                 }

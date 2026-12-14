@@ -3,6 +3,8 @@ package app.kvetinka.sourdough
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -181,14 +183,17 @@ private fun StarterTab(repo: Repository, store: SourdoughStore, version: Int, bu
                 Text("Feed-me reminder", style = MaterialTheme.typography.titleMedium)
                 val r = reminder
                 Text(
-                    if (r == null) "Off" else "${if (r.repeatRule == "WEEKLY") "Every week" else "Every day"} at ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(r.atMillis))}. It's in your calendar too.",
+                    if (r == null) "Off" else "${when (r.repeatRule) { "WEEKLY" -> "Every week"; "MONTHLY" -> "Every month"; else -> "Every day" }} at ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(r.atMillis))}. It's in your calendar too.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KChip("Off", r == null, { setReminder(null) })
-                    KChip("Daily (counter)", r?.repeatRule == "DAILY", { setReminder("DAILY") })
-                    KChip("Weekly (fridge)", r?.repeatRule == "WEEKLY", { setReminder("WEEKLY") })
+                    KChip("D · daily", r?.repeatRule == "DAILY", { setReminder("DAILY") })
+                    KChip("W · weekly", r?.repeatRule == "WEEKLY", { setReminder("WEEKLY") })
+                    KChip("M · monthly", r?.repeatRule == "MONTHLY", { setReminder("MONTHLY") })
                 }
+                Text("Daily if it lives on the counter, weekly in the fridge, monthly if it's resting.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (feeds.isNotEmpty()) {

@@ -43,8 +43,16 @@ sealed interface LineEdit {
 
 /** ½× · 1× · 2× · 3× · Other, plus Make a copy. */
 @Composable
-internal fun ScaleRow(s: SavedItem, factor: Double, onFactor: (Double) -> Unit, onCustom: () -> Unit, onCopy: () -> Unit) {
+internal fun ScaleRow(s: SavedItem, factor: Double, onFactor: (Double) -> Unit, onCustom: () -> Unit, onCopy: () -> Unit, editMode: Boolean, onEdit: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KChip(if (editMode) "✓ Done editing" else "✎ Edit", editMode, onEdit)
+            KChip("📄 Copy to edit", false, onCopy)
+        }
+        if (editMode) Text(
+            "Tap any ingredient or step to change it (🎙 to dictate). Your changes show in colour, with the original underneath.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+        )
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -53,7 +61,6 @@ internal fun ScaleRow(s: SavedItem, factor: Double, onFactor: (Double) -> Unit, 
             Text("⚖", style = MaterialTheme.typography.titleMedium)
             listOf(0.5, 1.0, 2.0, 3.0).forEach { f -> KChip(Scaler.label(f), factor == f, { onFactor(f) }) }
             KChip(if (factor in listOf(0.5, 1.0, 2.0, 3.0)) "Other…" else Scaler.label(factor), factor !in listOf(0.5, 1.0, 2.0, 3.0), onCustom)
-            KChip("📄 Make a copy", false, onCopy)
         }
         val serves = Scaler.servingsNumber(s.servings)
         if (factor != 1.0) {
@@ -140,6 +147,20 @@ internal fun ChangeLineDialog(repo: Repository, saveId: Long, e: LineEdit, onDon
     var text by remember { mutableStateOf(initial) }
     var minutes by remember { mutableStateOf(((e as? LineEdit.OfStep)?.step?.timerSeconds?.div(60))?.toString() ?: "") }
     var fixReading by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val dictate = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { r ->
+        val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        if (!said.isNullOrBlank()) text = said.replaceFirstChar { it.uppercase() }
+    }
+    fun startDictation() {
+        val i = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, if (isStep) "Say the step" else "Say the ingredient")
+        runCatching { app.kvetinka.security.AppLock.skipNextLock(); dictate.launch(i) }
+            .onFailure { android.widget.Toast.makeText(context, "No voice typing on this phone", android.widget.Toast.LENGTH_LONG).show() }
+    }
     AlertDialog(
         onDismissRequest = onDone,
         title = {
@@ -153,7 +174,8 @@ internal fun ChangeLineDialog(repo: Repository, saveId: Long, e: LineEdit, onDon
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(text, { text = it }, minLines = if (isStep) 3 else 1, modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(if (isStep) "e.g. Bake for 25 minutes until golden" else "e.g. 200 g flour") })
+                    placeholder = { Text(if (isStep) "e.g. Bake for 25 minutes until golden" else "e.g. 200 g flour") },
+                    trailingIcon = { TextButton(onClick = { startDictation() }) { Text("🎙") } })
                 if (isStep) OutlinedTextField(
                     value = minutes, onValueChange = { v -> minutes = v.filter { it.isDigit() }.take(4) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
