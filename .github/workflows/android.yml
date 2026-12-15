@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       KVETINKA_VERSION_CODE: ${{ github.run_number }}
+      # Set the repository variable KVETINKA_MINIFY to "true" to shrink and obfuscate release APKs.
+      KVETINKA_MINIFY: ${{ vars.KVETINKA_MINIFY }}
       HAS_KEY: ${{ secrets.KVETINKA_KEYSTORE_BASE64 != '' }}
       HAS_RELEASES_TOKEN: ${{ secrets.KVETINKA_RELEASES_TOKEN != '' }}
     steps:

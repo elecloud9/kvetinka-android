@@ -34,7 +34,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates the release APK so the shared app file is much harder to read
+            // back into source code. Off until a minified build has been tested on a phone: build with
+            // KVETINKA_MINIFY=true (or the repository variable of the same name in CI) to try it.
+            isMinifyEnabled = System.getenv("KVETINKA_MINIFY") == "true"
             if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
