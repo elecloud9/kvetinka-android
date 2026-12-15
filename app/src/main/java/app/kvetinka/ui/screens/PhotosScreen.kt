@@ -42,6 +42,7 @@ import app.kvetinka.ui.Eyebrow
 import app.kvetinka.ui.LocalPhotoActions
 import app.kvetinka.ui.recipe.RecipeActivity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -52,7 +53,16 @@ fun PhotosScreen(repo: Repository, onBack: () -> Unit) {
     val context = LocalContext.current
     var viewing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.kvetinka.data.PhotoItem?>(null) }
     viewing?.let { p ->
-        app.kvetinka.ui.recipe.ScreenshotViewer(p.path, action = "Open ${p.title}" to { RecipeActivity.open(context, p.saveId) }) { viewing = null }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        app.kvetinka.ui.recipe.ScreenshotViewer(
+            p.path, action = "Open ${p.title}" to { RecipeActivity.open(context, p.saveId) },
+            onDelete = {
+                scope.launch {
+                    repo.deletePhoto(context, p.path)
+                    if (p.path in app.kvetinka.sharing.BestPhotos.paths) app.kvetinka.sharing.BestPhotos.toggle(context, p.path)
+                }
+            },
+        ) { viewing = null }
     }
     val all by repo.saves.photos().collectAsStateWithLifecycle(initialValue = emptyList())
     androidx.compose.runtime.LaunchedEffect(Unit) { app.kvetinka.sharing.BestPhotos.load(context) }

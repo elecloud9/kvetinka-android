@@ -33,6 +33,8 @@ interface SaveDao {
     @Query("SELECT * FROM notes WHERE saveId = :saveId AND kind != 'PHOTO' ORDER BY createdAt DESC") fun cookingNotes(saveId: Long): Flow<List<Note>>
     @Query("UPDATE notes SET text = :text WHERE id = :id") suspend fun setNoteText(id: Long, text: String)
     @androidx.room.Delete suspend fun deleteNote(note: Note)
+    @Query("DELETE FROM notes WHERE kind = 'PHOTO' AND filePath = :path") suspend fun deletePhotoNotes(path: String)
+    @Query("SELECT * FROM saves WHERE screenshotPath = :path") suspend fun withScreenshot(path: String): List<SavedItem>
     @Insert suspend fun insertNotes(items: List<Note>)
     @Update suspend fun update(item: SavedItem)
 

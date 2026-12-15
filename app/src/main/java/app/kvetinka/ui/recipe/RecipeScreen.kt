@@ -316,7 +316,10 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
         editSource = false
         scope.launch { repo.setSource(s.id, a, site) }
     }
-    if (showShot && s.screenshotPath != null) ScreenshotViewer(s.screenshotPath) { showShot = false }
+    if (showShot && s.screenshotPath != null) {
+        val shot = s.screenshotPath
+        ScreenshotViewer(shot, onDelete = { scope.launch { repo.deletePhoto(ctx, shot) } }) { showShot = false }
+    }
 }
 
 @Composable
@@ -329,7 +332,9 @@ private fun RecipeBody(repo: Repository, s: SavedItem, ingredients: List<Ingredi
     val photoNotes by remember(s.id) { repo.saves.photosFor(s.id) }.collectAsStateWithLifecycle(initialValue = emptyList())
     val photos = listOfNotNull(s.screenshotPath) + photoNotes.mapNotNull { it.filePath }
     var viewing by remember { mutableStateOf<String?>(null) }
-    viewing?.let { ScreenshotViewer(it) { viewing = null } }
+    viewing?.let { p ->
+        ScreenshotViewer(p, onDelete = { scope.launch { repo.deletePhoto(context, p) } }) { viewing = null }
+    }
     // Press and hold a line to change it. Your change is kept next to the original.
     var changing by remember { mutableStateOf<LineEdit?>(null) }
     changing?.let { e -> ChangeLineDialog(repo, s.id, e) { changing = null } }
@@ -591,8 +596,16 @@ private fun ShotPreview(path: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun ScreenshotViewer(path: String, action: Pair<String, () -> Unit>? = null, onDismiss: () -> Unit) {
+fun ScreenshotViewer(path: String, action: Pair<String, () -> Unit>? = null, onDelete: (() -> Unit)? = null, onDismiss: () -> Unit) {
     val img = rememberImage(path, 2400)
+    var askDelete by remember { mutableStateOf(false) }
+    if (askDelete) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askDelete = false },
+        title = { Text("Delete this photo?") },
+        text = { Text("It's removed from Kvetinka and its recipe. The recipe itself stays. This can't be undone.") },
+        confirmButton = { TextButton(onClick = { askDelete = false; onDismiss(); onDelete?.invoke() }) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { askDelete = false }) { Text("Keep") } },
+    )
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
@@ -616,6 +629,9 @@ fun ScreenshotViewer(path: String, action: Pair<String, () -> Unit>? = null, onD
                     )
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) { Text("✕  Close") }
+                if (onDelete != null) TextButton(onClick = { askDelete = true }, modifier = Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                    Text("🗑  Delete", color = MaterialTheme.colorScheme.error)
+                }
                 action?.let { (label, go) ->
                     androidx.compose.material3.Button(
                         onClick = { onDismiss(); go() },

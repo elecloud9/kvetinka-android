@@ -338,6 +338,21 @@ class Repository(private val db: KvetinkaDatabase) {
         return ImageSaveResult(id, title, if (isRecipe) parsed!!.ingredients.size else 0, if (isRecipe) parsed!!.steps.size else 0)
     }
 
+    /**
+     * Deletes one photo or screenshot from the app: from its recipe and from the phone's
+     * Kvetinka storage. The recipe itself stays.
+     */
+    suspend fun deletePhoto(context: android.content.Context, path: String) {
+        db.saves().deletePhotoNotes(path)
+        for (s in db.saves().withScreenshot(path)) {
+            // The next screenshot of the same recipe takes its place, if there is one.
+            val next = db.saves().photosOnce(s.id).firstOrNull { it.text == SCREENSHOT_NOTE }
+            if (next != null) db.saves().deleteNote(next)
+            db.saves().update(s.copy(screenshotPath = next?.filePath))
+        }
+        java.io.File(context.filesDir, path).delete()
+    }
+
     /** Adds more screenshots (already copied in) to a recipe, as photos in the order given. */
     suspend fun addScreenshots(saveId: Long, paths: List<String>) {
         val now = System.currentTimeMillis()
