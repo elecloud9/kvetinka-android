@@ -20,17 +20,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kvetinka.chart.RecipeChartBuilder
 import app.kvetinka.data.Ingredient
+import app.kvetinka.data.SavedItem
 import app.kvetinka.data.Step
 import app.kvetinka.scale.Scaler
 import app.kvetinka.translate.LocalTranslation
 import app.kvetinka.ui.theme.LocalTweakColors
 import app.kvetinka.units.LocalUnitSystem
+import app.kvetinka.units.UnitSystem
 import app.kvetinka.units.ingredientIn
 import app.kvetinka.units.stepIn
 
 /** The whole recipe as a chart, with your changes, amounts, units and language as in the recipe. */
 @Composable
-internal fun ChartBody(ingredients: List<Ingredient>, steps: List<Step>, factor: Double, onCook: (Int) -> Unit) {
+internal fun ChartBody(
+    s: SavedItem,
+    ingredients: List<Ingredient>,
+    steps: List<Step>,
+    factor: Double,
+    onFactor: (Double) -> Unit,
+    onUnits: (UnitSystem) -> Unit,
+    onCook: (Int) -> Unit,
+) {
     val tr = LocalTranslation.current
     val units = LocalUnitSystem.current
     val names = ingredients.map { tr.tr(it.tweakText ?: it.originalText) }
@@ -49,7 +59,11 @@ internal fun ChartBody(ingredients: List<Ingredient>, steps: List<Step>, factor:
             dismissButton = { TextButton(onClick = { open = null }) { Text("Close") } },
         )
     }
+    var customScale by remember { mutableStateOf(false) }
+    if (customScale) ScaleDialog(s, factor, onDismiss = { customScale = false }) { onFactor(it); customScale = false }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // The same choices as in Recipe, so changing one here changes it there too.
+        RecipeControls(s, units, onUnits, factor, onFactor, onCustom = { customScale = true })
         RecipeChartTable(chart, lines, LocalTweakColors.current.text, onStep = { open = it })
         Text(
             "Read from left to right, and swipe sideways if there is more. Tap a box for the full step. Kvetinka works the chart out from the method, so if something looks wrong, reword that step in Recipe.",

@@ -282,7 +282,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             Box(Modifier.weight(1f)) {
                 when (mode) {
                     Mode.RECIPE -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true }, units = units, onUnits = { u -> units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) }) }
-                    Mode.CHART -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { ChartBody(ingredients, steps, factor) { cookIndex = it; mode = Mode.COOK } }
+                    Mode.CHART -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { ChartBody(s, ingredients, steps, factor, { factor = it }, onUnits = { u -> units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) }) { cookIndex = it; mode = Mode.COOK } }
                     Mode.COOK -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { CookBody(repo, s, steps, cookIndex, onIndex = { cookIndex = it }, onFinish = { finishing = true }) }
                 }
             }
