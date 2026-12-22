@@ -190,11 +190,26 @@ object UnitConverter {
 
     private val tempRegex = Regex("""(\d{2,3})\s*(?:°|º|degrees?\s*)?\s*([CF])(?![\p{L}])""", RegexOption.IGNORE_CASE)
 
+    private const val TEMP = """\d{2,3}\s*(?:°|º|degrees?\s*)?\s*([CF])(?![\p{L}])"""
+    /** Both scales given, "350°F (170°C)" or "180C/350F". */
+    private val tempPair = Regex("""($TEMP)(?:\s*\(\s*($TEMP)\s*\)|\s*/\s*($TEMP))""", RegexOption.IGNORE_CASE)
+
     /** Oven temperatures in method text: 180°C <-> 350°F (rounded to the usual oven steps). */
     fun convertTemperatures(text: String, system: UnitSystem): String? {
         if (system == UnitSystem.ORIGINAL) return null
         var changed = false
-        val out = tempRegex.replace(text) { m ->
+        val wanted = if (system == UnitSystem.METRIC) "C" else "F"
+        // When the recipe gives both, keep its own number instead of working one out.
+        val single = tempPair.replace(text) { m ->
+            val second = m.groupValues[3].ifEmpty { m.groupValues[5] }
+            val scale2 = m.groupValues[4].ifEmpty { m.groupValues[6] }
+            when {
+                m.groupValues[2].equals(scale2, ignoreCase = true) -> m.value
+                m.groupValues[2].equals(wanted, ignoreCase = true) -> { changed = true; m.groupValues[1] }
+                else -> { changed = true; second }
+            }
+        }
+        val out = tempRegex.replace(single) { m ->
             val v = m.groupValues[1].toInt()
             val scale = m.groupValues[2].uppercase()
             when {

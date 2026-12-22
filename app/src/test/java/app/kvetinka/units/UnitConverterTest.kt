@@ -26,6 +26,9 @@ class UnitConverterTest {
     @Test fun range() = assertEquals("250–375 g flour", m("2-3 cups flour"))
     @Test fun noAmount() = assertNull(m("Salt and pepper to taste"))
     @Test fun ovenToC() = assertEquals("Bake at 175°C for 30 min.", UnitConverter.convertTemperatures("Bake at 350°F for 30 min.", UnitSystem.METRIC))
+    @Test fun ovenBothGivenToC() = assertEquals("Bake at 170°C for 30 min.", UnitConverter.convertTemperatures("Bake at 350°F (170°C) for 30 min.", UnitSystem.METRIC))
+    @Test fun ovenBothGivenToF() = assertEquals("Bake at 350F/gas 4.", UnitConverter.convertTemperatures("Bake at 180C/350F/gas 4.", UnitSystem.IMPERIAL))
+    @Test fun ovenFanStaysC() = assertEquals(null, UnitConverter.convertTemperatures("Heat oven to 220C/200C fan.", UnitSystem.METRIC))
     @Test fun ovenToF() = assertEquals("Heat oven to 350°F.", UnitConverter.convertTemperatures("Heat oven to 180 C.", UnitSystem.IMPERIAL))
 
     // Shapes seen in real recipe-site data.
