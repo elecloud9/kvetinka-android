@@ -52,7 +52,7 @@ internal fun ChartBody(ingredients: List<Ingredient>, steps: List<Step>, factor:
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         RecipeChartTable(chart, lines, LocalTweakColors.current.text, onStep = { open = it })
         Text(
-            "Read from left to right. Tap a box for the full step. Kvetinka works the chart out from the method, so if something looks wrong, reword that step in Recipe.",
+            "Read from left to right, and swipe sideways if there is more. Tap a box for the full step. Kvetinka works the chart out from the method, so if something looks wrong, reword that step in Recipe.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

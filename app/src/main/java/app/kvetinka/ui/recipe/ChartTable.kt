@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kvetinka.chart.RecipeChart
 import kotlin.math.roundToInt
 
@@ -59,6 +60,8 @@ internal fun RecipeChartTable(chart: RecipeChart, lines: List<ChartLine>, change
 @Composable
 private fun ChartGrid(chart: RecipeChart, lines: List<ChartLine>, changedColor: Color, line: Color, width: Dp, scroll: ScrollState, onStep: (Int) -> Unit) {
     val cs = MaterialTheme.colorScheme
+    // Tighter than the rest of the app, so most recipes fit across the screen.
+    val small = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.sp)
     Layout(
         modifier = Modifier.clipToBounds().horizontalScroll(scroll),
         content = {
@@ -66,18 +69,18 @@ private fun ChartGrid(chart: RecipeChart, lines: List<ChartLine>, changedColor: 
                 val label = c.label
                 if (label == null) Box(Modifier.border(0.5.dp, line))
                 else Column(
-                    Modifier.border(0.5.dp, line).clickable { onStep(c.step) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                    Modifier.border(0.5.dp, line).clickable { onStep(c.step) }.padding(horizontal = 3.dp, vertical = 5.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = cs.primary, textAlign = TextAlign.Center)
-                    if (c.detail != null) Text(c.detail, style = MaterialTheme.typography.bodySmall, color = cs.onBackground, textAlign = TextAlign.Center)
+                    Text(label, style = small, fontWeight = FontWeight.SemiBold, color = cs.primary, textAlign = TextAlign.Center)
+                    if (c.detail != null) Text(c.detail.replace(" · ", "\n"), style = small.copy(fontSize = 12.sp, lineHeight = 15.sp), color = cs.onBackground, textAlign = TextAlign.Center)
                 }
             }
             // Drawn last and filled in, so the boxes slide underneath when the chart scrolls.
             chart.order.forEach { i ->
-                Box(Modifier.background(cs.background).border(0.5.dp, line).padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
-                    Text(lines[i].text, style = MaterialTheme.typography.bodyMedium, color = if (lines[i].changed) changedColor else cs.onBackground)
+                Box(Modifier.background(cs.background).border(0.5.dp, line).padding(horizontal = 6.dp, vertical = 5.dp), contentAlignment = Alignment.CenterStart) {
+                    Text(lines[i].text, style = small, color = if (lines[i].changed) changedColor else cs.onBackground)
                 }
             }
         },
@@ -87,12 +90,12 @@ private fun ChartGrid(chart: RecipeChart, lines: List<ChartLine>, changedColor: 
         val names = measurables.drop(chart.cells.size)
 
         // Each column is as wide as its longest word needs.
-        val col = IntArray(chart.columns) { 52.dp.roundToPx() }
+        val col = IntArray(chart.columns) { 40.dp.roundToPx() }
         chart.cells.forEachIndexed { k, c ->
             if (c.label != null) col[c.col] = maxOf(col[c.col], boxes[k].minIntrinsicWidth(Constraints.Infinity).coerceAtMost(140.dp.roundToPx()))
         }
         val left = if (chart.columns == 0) full
-        else (full - col.sum()).coerceIn((full * 0.36f).roundToInt(), (full * 0.55f).roundToInt())
+        else (full - col.sum()).coerceIn((full * 0.33f).roundToInt(), (full * 0.55f).roundToInt())
         // Room to spare is shared out, so the chart always fills the screen.
         val spare = full - left - col.sum()
         if (spare > 0) for (k in col.indices) col[k] += spare / col.size + (if (k < spare % col.size) 1 else 0)
