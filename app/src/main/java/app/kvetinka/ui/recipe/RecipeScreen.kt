@@ -79,7 +79,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-private enum class Mode { RECIPE, COOK }
+private enum class Mode { RECIPE, CHART, COOK }
 
 /** Tint for the faded logo behind recipes. */
 private val LogoTint = androidx.compose.ui.graphics.Color(0xFF0F9488)
@@ -166,7 +166,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             dismissButton = { TextButton(onClick = { done() }) { Text("Just finish") } },
         )
     }
-    androidx.activity.compose.BackHandler(enabled = mode == Mode.COOK) { mode = Mode.RECIPE }
+    androidx.activity.compose.BackHandler(enabled = mode != Mode.RECIPE) { mode = Mode.RECIPE }
     var showSheet by remember { mutableStateOf(false) }
     var showShot by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
@@ -266,6 +266,9 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     FilterChip(selected = mode == Mode.RECIPE, onClick = { mode = Mode.RECIPE }, label = { Text("Recipe") })
+                    if (ingredients.isNotEmpty() && steps.isNotEmpty()) {
+                        FilterChip(selected = mode == Mode.CHART, onClick = { mode = Mode.CHART }, label = { Text("Chart") })
+                    }
                     if (steps.isNotEmpty()) {
                         FilterChip(selected = mode == Mode.COOK, onClick = { mode = Mode.COOK }, label = { Text("Cook step by step") })
                     }
@@ -279,6 +282,7 @@ fun RecipeScreen(repo: Repository, saveId: Long, askName: Boolean = false, onClo
             Box(Modifier.weight(1f)) {
                 when (mode) {
                     Mode.RECIPE -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { RecipeBody(repo, s, ingredients, steps, listState, factor, { factor = it }, onShowShot = { showShot = true }, units = units, onUnits = { u -> units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) }) }
+                    Mode.CHART -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { ChartBody(s, ingredients, steps, factor, { factor = it }, onUnits = { u -> units = u; app.kvetinka.units.UnitPrefs.setForRecipe(ctx, saveId, u) }) { cookIndex = it; mode = Mode.COOK } }
                     Mode.COOK -> androidx.compose.runtime.CompositionLocalProvider(app.kvetinka.translate.LocalTranslation provides translation) { CookBody(repo, s, steps, cookIndex, onIndex = { cookIndex = it }, onFinish = { finishing = true }) }
                 }
             }

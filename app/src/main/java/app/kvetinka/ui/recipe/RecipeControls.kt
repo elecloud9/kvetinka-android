@@ -60,6 +60,7 @@ private fun IconDropdown(icon: String, value: String?, active: Boolean, choices:
 
 /**
  * ✒ As written · 🌐 Language · 📝 Edit · ⚖× Scale, as four small dropdowns in one row.
+ * The chart leaves out Edit by passing no [onEdit].
  * Any explanation (translating, editing, scaled amounts) shows underneath.
  */
 @Composable
@@ -70,9 +71,9 @@ internal fun RecipeControls(
     factor: Double,
     onFactor: (Double) -> Unit,
     onCustom: () -> Unit,
-    editMode: Boolean,
-    onEdit: () -> Unit,
-    onCopy: () -> Unit,
+    editMode: Boolean = false,
+    onEdit: (() -> Unit)? = null,
+    onCopy: () -> Unit = {},
 ) {
     val t = LocalTranslation.current
     val presets = listOf(0.5, 1.0, 2.0, 3.0)
@@ -88,7 +89,7 @@ internal fun RecipeControls(
                 listOf(Choice("Original", t.target == null) { t.set(null) }) +
                     Lang.entries.map { l -> Choice(l.label, t.target == l) { t.set(l) } },
             )
-            IconDropdown(
+            if (onEdit != null) IconDropdown(
                 "📝", if (editMode) "Editing" else null, editMode,
                 listOf(
                     Choice(if (editMode) "Done editing" else "Edit this recipe", editMode, onEdit),
@@ -106,7 +107,7 @@ internal fun RecipeControls(
             t.busy -> "Translating… The first time, the language is downloaded once (about 30 MB), then it works offline."
             t.error != null -> "Couldn't translate: ${t.error}. Check the internet for the first download."
             t.from == t.target.code -> "This recipe is already in ${t.target.label}."
-            else -> "Translated from ${RecipeTranslator.nameOf(t.from)} on your phone. The original is shown underneath each line."
+            else -> "Translated from ${RecipeTranslator.nameOf(t.from)} on your phone." + if (onEdit != null) " The original is shown underneath each line." else ""
         }
         val note = MaterialTheme.typography.bodySmall
         val c = MaterialTheme.colorScheme.primary
