@@ -60,6 +60,9 @@ This is the first scaffold:
   Short times (under about 10 minutes) show a visual egg timer, and longer ones a large digital
   countdown. Several timers can run at once, each labelled with its step, and they keep running
   with an alarm if you leave the app. Recipes you cook often remember your timer changes.
+- **Chart view:** the whole recipe as one table, with ingredients down the left and a box for each
+  thing you do, covering the ingredients it uses. Worked out on the phone from the method, in
+  English, Slovak and Czech, for every recipe with ingredients and steps.
 - **Interesting:** an "Interesting" category for curious saves, also shown as a section inside
   each category.
 
