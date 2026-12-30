@@ -1,5 +1,10 @@
 package app.kvetinka.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -185,7 +190,26 @@ fun SettingsScreen(onBack: () -> Unit = {}) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp),
                 )
+                Text(
+                    "Questions, ideas or a problem? Email the maker:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                androidx.compose.material3.TextButton(onClick = { emailMaker(context) }) { Text(MAKER_EMAIL) }
             }
         }
+    }
+}
+
+private const val MAKER_EMAIL = "elecloud09@gmail.com"
+
+/** Opens the phone's own email app with the address filled in. Nothing is sent until the person sends it. */
+private fun emailMaker(context: Context) {
+    val email = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$MAKER_EMAIL?subject=Kvetinka%20${BuildConfig.VERSION_NAME}"))
+    try {
+        context.startActivity(email)
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, "No email app found. Write to $MAKER_EMAIL", Toast.LENGTH_LONG).show()
     }
 }
